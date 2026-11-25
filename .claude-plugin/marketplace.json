@@ -97,6 +97,24 @@
       "homepage": "https://github.com/marshung24/ai-agent-skills/tree/main/plugins/mh-telegram-ai-team",
       "repository": "https://github.com/marshung24/ai-agent-skills",
       "license": "MIT"
+    },
+    {
+      "name": "mh-discord-ai-team",
+      "source": "./plugins/mh-discord-ai-team",
+      "description": "用 Discord 建立 AI 協作團隊：協助建置 bot 與 Claude Code 串接（含官方 plugin 的橋接補丁），並提供協作規範、通訊流程與訊息模版。",
+      "category": "productivity",
+      "keywords": [
+        "discord",
+        "multi-agent",
+        "collaboration"
+      ],
+      "author": {
+        "name": "mars.hung",
+        "url": "https://github.com/marshung24"
+      },
+      "homepage": "https://github.com/marshung24/ai-agent-skills/tree/main/plugins/mh-discord-ai-team",
+      "repository": "https://github.com/marshung24/ai-agent-skills",
+      "license": "MIT"
     }
   ]
 }

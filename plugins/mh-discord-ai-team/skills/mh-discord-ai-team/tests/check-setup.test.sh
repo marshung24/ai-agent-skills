@@ -29,7 +29,7 @@ base() { # 全部正確的起點
   echo "DISCORD_BOT_TOKEN=$TOK" > "$CH/.env"; chmod 600 "$CH/.env"
   echo "{\"dmPolicy\":\"allowlist\",\"allowFrom\":[\"$UID1\"],\"groups\":{\"$CHAN\":{\"requireMention\":true,\"allowFrom\":[]}},\"mentionPatterns\":[\"\\\\B@all\\\\b\"]}" > "$CH/access.json"
   printf '## Discord AI 團隊\n- 資料目錄 `data/`\n' > "$SEC/AGENTS.md"
-  printf '%s\n' '# 己方' '' '> <說明>' '' '## 祕書' '' '| 欄位 | 值 |' '|---|---|' '| bot username | @a_bot |' '| Discord bot username | a.dc |' '| Discord bot user ID | 1190000000000000000 |' '' '## 負責人' '' '| user ID | username | 暱稱 | Discord user ID | Discord username | Discord 私訊頻道 ID |' '|---|---|---|---|---|---|' "| 412222222 | @alice | A | $UID1 | alice.w | |" > "$SEC/data/internal.md"
+  printf '%s\n' '# 己方' '' '> <說明>' '' '## 祕書' '' '| 欄位 | 值 |' '|---|---|' '| bot username | @a_bot |' '| Discord bot username | alice-max |' '| Discord bot user ID | 1190000000000000000 |' '' '## 負責人' '' '| user ID | username | 暱稱 | Discord user ID | Discord username | Discord 私訊頻道 ID |' '|---|---|---|---|---|---|' "| 412222222 | @alice | A | $UID1 | alice.w | |" > "$SEC/data/internal.md"
   printf '# 外部\n' > "$SEC/data/external.md"; chmod 600 "$SEC"/data/*.md
   printf '{"id":"1190","username":"a.dc"}\n200' > "$W/me"; printf '{"flags":524288,"bot_public":false}\n200' > "$W/app"
   echo "123 /usr/bin/claude --channels $TGC $DCC" > "$W/ps"; : > "$W/curl.argv"; : > "$W/curl.stdin"

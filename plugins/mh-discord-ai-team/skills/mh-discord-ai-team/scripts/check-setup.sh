@@ -137,7 +137,7 @@ reg_missing() {
     /^## / { sec = $0; c_id = 0; c_un = 0; next }
     sec ~ /^## 祕書/ && NF >= 3 {
       k = trim($2); v = trim($3)
-      if (k == "Discord bot username" && v ~ /^@?[A-Za-z0-9_.]+$/) bn = 1
+      if (k == "Discord bot username" && v ~ /^@?[A-Za-z0-9_.-]+$/) bn = 1
       if (k == "Discord bot user ID" && v ~ /^[0-9]+$/) bi = 1
     }
     sec ~ /^## 負責人/ && NF >= 3 {

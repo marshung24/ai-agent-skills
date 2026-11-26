@@ -29,5 +29,15 @@ rm "$SEC/.claude/settings.json"; run; ok 無設定檔 "PWD=$SEC " "$args"
 echo '{壞' > "$SEC/.claude/settings.json"; run; ok 壞設定 "2:" "$rc:$args"
 MH_DC_SECRETARY_DIR=$W/none run; ok 目錄不存在 "2:" "$rc:$args"
 good; mkdir "$W/alt"; mkdir "$W/alt/.claude"; echo '{"enabledPlugins":{"discord@claude-plugins-official":true}}' > "$W/alt/.claude/settings.json"; MH_DC_SECRETARY_DIR=$W/alt run; ok 自訂目錄 "PWD=$W/alt --channels $DCC " "$args"
+# 孤兒 Telegram server：假 ps 回報三個常駐程序，只有 PPID 1 且工作目錄為 Telegram 安裝目錄者會被結束
+mkdir -p "$W/tg" "$W/other"; (cd "$W/tg" && exec sleep 300) & P1=$!; (cd "$W/tg" && exec sleep 300) & P2=$!; (cd "$W/other" && exec sleep 300) & P3=$!
+trap 'kill $P1 $P2 $P3 2>/dev/null; rm -rf "$W"' EXIT
+printf '#!/usr/bin/env bash\nprintf "%%s\\n" "%s 1 bun server.ts" "%s 4242 bun server.ts" "%s 1 bun server.ts" "1 0 /sbin/init"\n' $P1 $P2 $P3 > "$W/bin/ps"; chmod +x "$W/bin/ps"
+echo "{\"plugins\":{\"discord@claude-plugins-official\":[{\"installPath\":\"$W/p\"}],\"telegram@claude-plugins-official\":[{\"installPath\":\"$W/tg\"}]}}" > "$H/.claude/plugins/installed_plugins.json"
+alive() { kill -0 "$1" 2>/dev/null && echo y || echo n; }
+good; inst; echo "{\"plugins\":{\"discord@claude-plugins-official\":[{\"installPath\":\"$W/p\"}],\"telegram@claude-plugins-official\":[{\"installPath\":\"$W/tg\"}]}}" > "$H/.claude/plugins/installed_plugins.json"
+set_on false true; run; sleep 0.2; ok 孤兒.Telegram未啟用不動 "y y y" "$(alive $P1) $(alive $P2) $(alive $P3)"
+set_on true true; run; sleep 0.2; ok 孤兒.只結束目標 "n y y" "$(alive $P1) $(alive $P2) $(alive $P3)"; ok 孤兒.印PID 1 "$(grep -c "PID $P1" "$W/err")"; ok 孤兒.照常啟動 "PWD=$SEC --channels $TGC $DCC " "$args"
+rm "$W/bin/ps"
 mkdir "$W/nb"; for t in bash dirname env; do ln -s "$(command -v $t)" "$W/nb/$t"; done; PATH=$W/nb HOME=$H "$S" >/dev/null 2>&1; ok 缺claude 127 $?
 echo "launch：通過 ${pass}，失敗 $fail"; [ $fail -eq 0 ]

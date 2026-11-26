@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# 祕書 session 啟動：一次帶起祕書目錄已啟用的 IM 平台；Discord 補丁不在位就補回，補不回則本次停用 Discord
+# 祕書 session 啟動：一次帶起祕書目錄已啟用的 IM 平台；Discord 補丁不在位就補回，補不回則本次停用 Discord；
+# Telegram 啟用時先結束孤兒 Telegram server
 #
 # 使用情境：以別名 claude-im 取代直接下 claude --channels；官方 plugin 更新後補丁會消失，所以每次啟動都先檢查
 # 輸入：MH_DC_SECRETARY_DIR（預設 ~/secretary）下 .claude/settings.json 的 enabledPlugins
@@ -23,9 +24,27 @@ if [ -f "$SET" ] && ! jq -e 'type == "object"' "$SET" >/dev/null 2>&1; then
 fi
 enabled() { [ -f "$SET" ] && [ "$(jq -r --arg k "$1" '.enabledPlugins[$k] // false' "$SET")" = true ]; }
 
+# proc_cwd <PID> — 程序的工作目錄；Linux 讀 /proc，macOS 用 lsof；取不到時無輸出
+proc_cwd() { readlink "/proc/$1/cwd" 2>/dev/null || lsof -a -p "$1" -d cwd -Fn 2>/dev/null | sed -n 's/^n//p'; }
+
+# reap_tg_orphans — 結束孤兒 Telegram server：/mcp 重連後舊的 server 被 init 收養（PPID 1）仍在輪詢，會搶走新 session 的入站
+# 只認 PPID 1、指令含 server.ts、工作目錄是 Telegram plugin 安裝目錄者；仍有父程序的（含其他 session）不動
+reap_tg_orphans() {
+  local dirs pid ppid cmd
+  dirs="$(jq -r --arg k "$TG" '.plugins[$k][]?.installPath // empty' "$HOME/.claude/plugins/installed_plugins.json" 2>/dev/null)"
+  [ -n "$dirs" ] || return 0
+  ps -eo pid=,ppid=,args= 2>/dev/null | while read -r pid ppid cmd; do
+    [ "$ppid" = 1 ] || continue
+    case "$cmd" in *server.ts*) ;; *) continue ;; esac
+    printf '%s\n' "$dirs" | grep -qxF -- "$(proc_cwd "$pid")" || continue
+    if kill "$pid" 2>/dev/null; then echo "已結束孤兒 Telegram server（PID ${pid}）" >&2
+    else echo "孤兒 Telegram server（PID ${pid}）無法結束，請手動 kill" >&2; fi
+  done
+}
+
 # Telegram 必須排第一：其檢查腳本以「--channels plugin:telegram」認定接收 session
 CHANNELS=(); EXTRA=()
-enabled "$TG" && CHANNELS+=("plugin:$TG")
+if enabled "$TG"; then reap_tg_orphans; CHANNELS+=("plugin:$TG"); fi
 if enabled "$DC"; then
   if "$HERE/patch-bridge.sh" --apply >/dev/null; then
     CHANNELS+=("plugin:$DC")

@@ -226,6 +226,7 @@ Discord 端步驟（註冊頁、Developer Portal、邀請 bot、查 ID）與設�
 | 長訊息對方 AI 只收到第一段 | 超過 2,000 字元被自動分段，後段沒有 @；改附件或每段自帶 @ |
 | token 突然失效 | 上游回報：短時間重連過多會被 Discord 重設 token（未重現）；到 Developer Portal 重設後更新 `.env` |
 | 連線中斷後不再收訊、程序仍在 | 上游回報：閘道失效後不會自行重連（未重現）；結束 session 以 `claude-im` 重開 |
+| `/mcp` 重連後 Telegram 收不到入站 | 舊的 Telegram server 成了孤兒（PPID 1）仍在輪詢：結束 session，以 `claude-im` 重開（啟動前會自動結束孤兒並印出 PID）；結束不了時以 `ps -eo pid,ppid,args \| grep "server.ts"` 找出後手動 `kill` |
 
 **橋接補丁失效**：
 

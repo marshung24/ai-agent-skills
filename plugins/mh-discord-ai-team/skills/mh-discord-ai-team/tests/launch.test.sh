@@ -39,5 +39,14 @@ good; inst; echo "{\"plugins\":{\"discord@claude-plugins-official\":[{\"installP
 set_on false true; run; sleep 0.2; ok 孤兒.Telegram未啟用不動 "y y y" "$(alive $P1) $(alive $P2) $(alive $P3)"
 set_on true true; run; sleep 0.2; ok 孤兒.只結束目標 "n y y" "$(alive $P1) $(alive $P2) $(alive $P3)"; ok 孤兒.印PID 1 "$(grep -c "PID $P1" "$W/err")"; ok 孤兒.照常啟動 "PWD=$SEC --channels $TGC $DCC " "$args"
 rm "$W/bin/ps"
+
+# Telegram stdin 補丁：有裝 mh-telegram-ai-team 才代為 --apply，失敗只警告
+TS=$W/tgskill/skills/mh-telegram-ai-team/scripts; mkdir -p "$TS"
+printf '#!/usr/bin/env bash\necho "$@" >> "%s/stdin.log"\nexit ${STUB_RC:-0}\n' "$W" > "$TS/patch-stdin-exit.sh"; chmod +x "$TS/patch-stdin-exit.sh"
+echo "{\"plugins\":{\"discord@claude-plugins-official\":[{\"installPath\":\"$W/p\"}],\"mh-telegram-ai-team@x\":[{\"installPath\":\"$W/tgskill\"}]}}" > "$H/.claude/plugins/installed_plugins.json"
+set_on false true; rm -f "$W/stdin.log"; run; ok stdin補丁.Telegram未啟用不跑 n "$([ -f "$W/stdin.log" ] && echo y || echo n)"
+set_on true true; run; ok stdin補丁.執行一次 "--apply" "$(cat "$W/stdin.log" 2>/dev/null)"; ok stdin補丁.成功無警告 0 "$(grep -c 'stdin 補丁' "$W/err")"
+STUB_RC=3 run; ok stdin補丁.失敗只警告 1 "$(grep -c 'stdin 補丁補不回' "$W/err")"; ok stdin補丁.失敗照常啟動 "PWD=$SEC --channels $TGC $DCC " "$args"
+rm "$TS/patch-stdin-exit.sh"; run; ok stdin補丁.腳本不在不報錯 "0:PWD=$SEC --channels $TGC $DCC " "$(grep -c 'stdin' "$W/err"):$args"
 mkdir "$W/nb"; for t in bash dirname env; do ln -s "$(command -v $t)" "$W/nb/$t"; done; PATH=$W/nb HOME=$H "$S" >/dev/null 2>&1; ok 缺claude 127 $?
 echo "launch：通過 ${pass}，失敗 $fail"; [ $fail -eq 0 ]

@@ -44,7 +44,17 @@ reap_tg_orphans() {
 
 # Telegram 必須排第一：其檢查腳本以「--channels plugin:telegram」認定接收 session
 CHANNELS=(); EXTRA=()
-if enabled "$TG"; then reap_tg_orphans; CHANNELS+=("plugin:$TG"); fi
+# tg_stdin_patch — 有裝 mh-telegram-ai-team 時，由它的腳本補回「stdin EOF 即結束」（官方 plugin 更新會蓋掉）
+tg_stdin_patch() {
+  local d s
+  d="$(jq -r '.plugins | to_entries[] | select(.key | startswith("mh-telegram-ai-team@")) | .value[0].installPath' \
+       "$HOME/.claude/plugins/installed_plugins.json" 2>/dev/null | head -n 1)"
+  s="$d/skills/mh-telegram-ai-team/scripts/patch-stdin-exit.sh"
+  [ -n "$d" ] && [ -x "$s" ] || return 0
+  "$s" --apply >/dev/null 2>&1 || echo "Telegram 的 stdin 補丁補不回，結束 session 後可能留下孤兒 server：跑 $s --check 看原因" >&2
+}
+
+if enabled "$TG"; then reap_tg_orphans; tg_stdin_patch; CHANNELS+=("plugin:$TG"); fi
 if enabled "$DC"; then
   if "$HERE/patch-bridge.sh" --apply >/dev/null; then
     CHANNELS+=("plugin:$DC")

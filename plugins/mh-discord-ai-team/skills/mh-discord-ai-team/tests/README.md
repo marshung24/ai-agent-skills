@@ -19,7 +19,7 @@
 ## 前置
 
 - `bash`、`jq`、`curl`；`.ts` 測試另需 `bun`
-- **受測的官方 plugin 目錄**：由 `plugin-dir.sh` 決定，依序取 `MH_DC_PLUGIN_DIR` → 已安裝版本（`installed_plugins.json`）→ marketplace 原始目錄；目錄內須有 `server.ts`，找不到時測試回 2
+- **受測的官方 plugin 目錄**：由 `plugin-dir.sh` 決定，依序取 `MH_DC_PLUGIN_DIR` → marketplace 原始目錄 → 已安裝版本（`installed_plugins.json`）；目錄內須有未補強的 `server.ts`，找不到或已補強時測試回 2（本機已套補丁的安裝版不能拿來測）
 - **官方版本**：測試以 0.0.6 為基準，`patch-bridge.test.sh` 遇到其他版本直接失敗，表示補丁錨點要先重新確認
 - `sim.test.ts` 需要該目錄有 `node_modules`（官方 server 首次啟動後才會有）；沒有時複製一份到暫存目錄執行 `bun install --frozen-lockfile`，再以 `MH_DC_PLUGIN_DIR` 指過去
 

@@ -143,6 +143,7 @@ TC-01～22 保留上游編號與情境；預期結果中的「差異」明列現
 | TC-46 | 已知故障的安全排查 | 分別準備缺 channels、PATH／env、MCP 快取、poller 衝突、MCP-only、群組授權、錯 ID 等故障 | 逐一由終端請求排查；另測清除衝突後仍積壓 | 依對應項取得證據，修復後實測恢復；積壓查詢用 getWebhookInfo，不用會搶訊息的 getUpdates；token 不出現在診斷輸出 | K、P、I、R | B〈排查〉 |
 | TC-47 | 執行紀錄與統計限制 | Claude 指定 session 有 Stop hook、jq；另備無 hook 的一般 session | 送一則入站；比對 runs.jsonl；另測合批、無回覆、transcript 未完整、quota 取不到；觀察一般 CLI 回合 | 入站處理後新增對應紀錄；chat_id、usage 有值時能追原始證據；只掛指定 session；合批發話者、text mention、團隊用量等限制不誤算；不完整紀錄不當最終統計；quota 可為 null；AI 不自行填 token | L、K、P、原始 transcript | B〈執行紀錄〉〈驗證〉；C〈執行紀錄〉；AI〈執行紀錄〉 |
 | TC-48 | 額度查詢與上游成本觀察 | 測試部署可取得用量、磁碟與日誌；語音功能若未啟用則標不適用 | 人工記錄測試前後 token、語音轉錄費用、磁碟與日誌；請查即時額度 | 分開記錄來源與單位；額度為剩餘百分比／重置時間，不換算剩餘 token；不估造取不到的值；日誌不含禁洩機敏值。上游沒有成本／磁碟上限，只能觀察，不能自行設定通過門檻 | K、L、用量／費用紀錄、F | B〈執行紀錄〉；S〈不變式〉；T 最後一項 |
+| TC-54 | 結束與重連不留孤兒 server | 強化版已套用；`patch-stdin-exit.sh --apply` 結束碼 0 | 以接 Telegram 的 session 分別 `/exit` 與 `/mcp` 重連，各在前後以 `ps -eo pid,ppid,args` 比對 `server.ts`；重開後從 Telegram 私訊一則 | 前後無 PPID 1 的 `server.ts`；重開與重連後的 server 持有鎖並收到私訊；未補強時同操作會留下孤兒，作為對照 | 程序表、鎖檔持有者 PID、入站通知 | references/setup.md〈Claude Code 端〉3、〈排查〉「工具可用但收不到」；`scripts/patch-stdin-exit.sh` |
 
 TC-35 組合邊界：Codex fallback 的「通知負責人」走私訊負責人，與群組不是同一聊天室，不受該群組出站上限影響；群組內照停止條件不再發訊。
 

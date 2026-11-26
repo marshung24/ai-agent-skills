@@ -130,6 +130,14 @@ if jq -e --arg k "$PLUGIN_KEY" '.plugins | has($k)' "$HOME/.claude/plugins/insta
       1) say WARN 9.選用 "歷史保存上限不符（$(grep -E '目前=' <<<"$tune_out" | awk '{print $1 $2}' | paste -sd ' ' -)）：跑 $tune --apply 後重開接 Telegram 的 session" ;;
       *) say WARN 9.選用 "無法判讀歷史保存上限：$(tail -n 1 <<<"$tune_out")" ;;
     esac
+    # stdin 補丁：強化版不處理 stdin EOF，session 結束或 /mcp 重連會留下佔鎖的孤兒 server，下個 session 收不到訊息
+    stdin_fix="$(dirname "$0")/patch-stdin-exit.sh"
+    "$stdin_fix" --check --file "$CACHE_DIR/$ver/server.ts" >/dev/null 2>&1
+    case $? in
+      0) say PASS 5.橋接層 "stdin 補丁在位（結束時不留孤兒 server）" ;;
+      1) say WARN 5.橋接層 "stdin 補丁未套用，session 結束或 /mcp 重連會留下孤兒 server：跑 $stdin_fix --apply 後重開接 Telegram 的 session" ;;
+      *) say WARN 5.橋接層 "無法判讀 stdin 補丁（錨點不符，可能是強化版改版）" ;;
+    esac
   else
     say FAIL 5.橋接層 "強化版未套用於最新版本 ${ver:-?}（plugin 更新後須重跑 install.sh）"
   fi

@@ -164,7 +164,7 @@ Telegram 端步驟（BotFather 對話、bot 參數、拉 bot 進群、查 ID）�
 
 1. **前置**：裝 `bun` 並確認在 Claude Code 的 PATH 內
 2. **裝 plugin**：`/plugin install telegram@claude-plugins-official`（找不到先加 `anthropics/claude-plugins-official` marketplace）
-3. **套強化版**：需 `git`；先下載 `install.sh`，AI 讀後摘要，經〈流程總覽〉「整體授權」同意後執行；它 clone 到 `~/.claude/telegram-supercharged`，覆蓋 cache 最新版本目錄的 `server.ts` 等檔並備份為 `server.ts.official`
+3. **套強化版**：需 `git`；先下載 `install.sh`，AI 讀後摘要，經〈流程總覽〉「整體授權」同意後執行；它 clone 到 `~/.claude/telegram-supercharged`，覆蓋 cache 最新版本目錄的 `server.ts` 等檔並備份為 `server.ts.official`；接著跑 [scripts/patch-stdin-exit.sh](../scripts/patch-stdin-exit.sh) `--apply`，讓 server 在 session 結束或 `/mcp` 重連時自行結束（強化版只處理 SIGINT／SIGTERM，否則舊 server 成為孤兒佔住鎖，下個 session 收不到訊息）
 4. **關 Mini App**：AI 在 `~/.claude/channels/telegram/.env`（權限 600）寫入 `TELEGRAM_MINIAPP=off`，關閉強化版預設開啟的 Mini App（Agents Board，可檢視與控制本機所有 session）；🚫 不詢問使用者、不列選項，保留檔內其他設定
 5. **指定單一 session 接收**：全域停用 plugin，只在祕書目錄的 `.claude/settings.json` 寫 `{"enabledPlugins":{"telegram@claude-plugins-official":true}}`。要執行紀錄時，同一份設定再加 hook（見〈執行紀錄〉）
 6. **先設定再啟動**：依 checklist 6–9 寫好 token（`.env` 同名鍵以第一筆為準）、`access.json` 與登錄檔，最後以〈祕書目錄〉的 alias 啟動
@@ -175,7 +175,7 @@ Telegram 端步驟（BotFather 對話、bot 參數、拉 bot 進群、查 ID）�
 - **沒帶 `--channels`**：bot 不回應；每次啟動都要帶
 - **全域啟用 plugin**：每個 session 都起 server 搶 poller；一般 session 缺 token 還會寫入 MCP 失敗快取，15 分鐘內同名 server 被略過
 - **方案限制**：channels 為 research preview；Team／Enterprise 預設封鎖，需 Owner 開 `channelsEnabled`／`allowedChannelPlugins`；Bedrock／Vertex 不可用
-- **官方 plugin 更新會蓋掉強化版**：退回官方 server，歷史、MCP-only 鎖等消失而收發看似正常；每次 plugin 更新後重跑強化版安裝並重開 session
+- **官方 plugin 更新會蓋掉強化版**：退回官方 server，歷史、MCP-only 鎖等消失而收發看似正常；每次 plugin 更新後重跑強化版安裝與 `patch-stdin-exit.sh --apply`，再重開 session
 - **強化版 supervisor 常駐模式**：寫死 `--dangerously-skip-permissions`，違反 SKILL.md〈不變式〉，🚫 不建議；常駐改用 tmux 等方式跑上述指令（tmux 不展開 alias，要寫完整）
 - **容器環境**：`~/.claude` 與 bun 未持久化，重建後要重裝重設
 
@@ -290,7 +290,7 @@ Telegram 端步驟（BotFather 對話、bot 參數、拉 bot 進群、查 ID）�
 | `Skipping connection (recent failure cached ...)` | 15 分鐘內有 session 連線失敗；刪 `~/.claude/mcp-needs-auth-cache.json` 對應項或等過期 |
 | 409 Conflict | 另有 poller 持有同一 token：殘留 server、其他 session、其他主機或容器 |
 | 清掉重複 server 後仍收不到，`getWebhookInfo` 的 `pending_update_count` > 0 | 留下的 server 搶輸 poller 後不會自動恢復；在該 session `/mcp` reconnect telegram 或重開 session；reconnect 後舊 server 可能成孤兒（父行程為 PID 1）續搶 poller，須手動結束（查積壓用 `getWebhookInfo`，🚫 不用 `getUpdates`，會搶走訊息） |
-| 工具可用但收不到 | 該 server 為 MCP-only（強化版鎖檔 `data/telegram.lock` 被他人持有） |
+| 工具可用但收不到 | 該 server 為 MCP-only（強化版鎖檔 `data/telegram.lock` 被他人持有）；持有者多為前一個 session 或 `/mcp` 重連前留下的孤兒 server（PPID 1）：`ps -eo pid,ppid,args \| grep "server.ts"` 找出後由負責人 `! kill <PID>`，再 `/mcp` 重連；`check-setup.sh` 報 stdin 補丁未套用時先補上，之後不再產生 |
 | 群組沒反應 | 群組未 `group add`、群組名單非空、訊息沒 @ 或沒命中觸發字 |
 | 收不到未 @ 的群組訊息 | 隱私模式未關，或關了沒重新進群 |
 | `chat not found` | bot 不在群組或 ID 錯（含升級超級群組後 ID 變更） |

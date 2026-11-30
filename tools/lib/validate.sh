@@ -50,6 +50,18 @@ do_validate() {
     printf '  ✗ 這些 skill 沒有 marketplace entry，使用者裝不到：%s\n' "${missing% }" >&2; FAILED=1
   fi
 
+  # IM 統一啟動器：每個 *-ai-team skill 各帶一份，版本號相同而內容不同時，接手的那份行為不可預期
+  local first="" f diff_launch=""
+  for f in "$REPO_ROOT"/plugins/*-ai-team/skills/*-ai-team/scripts/launch.sh; do
+    [ -f "$f" ] || continue
+    if [ -z "$first" ]; then first="$f"; else cmp -s "$first" "$f" || diff_launch+="${f#"$REPO_ROOT"/} "; fi
+  done
+  if [ -n "$diff_launch" ]; then
+    printf '  ✗ IM 啟動器與 %s 不一致：%s\n' "${first#"$REPO_ROOT"/}" "${diff_launch% }" >&2; FAILED=1
+  elif [ -n "$first" ]; then
+    printf '  ✔ IM 啟動器各份內容一致\n'
+  fi
+
   # 各家自己的驗證器：權威性高於上面的欄位檢查，有裝就跑
   # （codex 沒有對應的 validate 子命令，故只有兩家）
   # --strict 把「無法辨識的欄位」也視為錯誤，可攔下拼錯的欄位名（實測本 repo 通過）

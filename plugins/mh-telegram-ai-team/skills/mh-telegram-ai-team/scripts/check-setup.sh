@@ -235,14 +235,25 @@ else
   say FAIL 4.環境設定 "祕書目錄 $SEC_DIR 不存在（MH_TG_SECRETARY_DIR 可改；見 setup.md〈祕書目錄〉）"
 fi
 
+# 步驟 4.3 啟動別名：shell 設定檔中的 claude-im 須為統一啟動器的定義（與 setup.md〈祕書目錄〉「啟動」同一行）；只檢查、不改寫
+IM_ALIAS="$(cat <<'EOF'
+alias claude-im='"$(jq -r '\''.plugins | to_entries[] | select(.key | test("^[^@]+-ai-team@")) | .value[0].installPath + "/skills/" + (.key | sub("@.*"; "")) + "/scripts/launch.sh"'\'' ~/.claude/plugins/installed_plugins.json | while read -r f; do [ -x "$f" ] && echo "$f" && break; done)"'
+EOF
+)"
+# 各 shell 設定檔裡的每一份都要是新定義；哪一份生效依 shell 而定，不猜
+cur_alias="$(cd "$HOME" && grep -h -E '^[[:space:]]*alias claude-im=' .bashrc .zshrc .bash_aliases .bash_profile .zprofile .profile 2>/dev/null | sed 's/^[[:space:]]*//')"
+if [ -z "$cur_alias" ]; then say WARN 4.啟動別名 "shell 設定檔缺 claude-im，加入這一行：$IM_ALIAS"
+elif ! grep -vxF -- "$IM_ALIAS" <<<"$cur_alias" | grep -q .; then say PASS 4.啟動別名 "claude-im 為統一啟動器"
+else say WARN 4.啟動別名 "claude-im 不是統一啟動器的定義，改為這一行：$IM_ALIAS"; fi
+
 # 步驟 11 執行期：poller 唯一、一般 shell 無 token 變數、無 MCP 失敗快取
-# 只允許單一接收 session（帶 --channels plugin:telegram 的 claude）底下的 server；其餘皆為殘留，一律清除
+# 只允許單一接收 session（帶 --channels 且含 plugin:telegram 的 claude，平台順序不拘）底下的 server；其餘皆為殘留，一律清除
 # 以執行檔名 claude 篩選再比對參數，避免誤中含相同字串的 shell；npm 安裝者由 node 執行，看第二個字
 # DECISION: 未採 pgrep -x，因 macOS 預設略過祖先行程
 hosts=()
 for p in $(ps -A -ww -o pid= -o args= 2>/dev/null | awk '
     { pid = $1; c = $2; if (c ~ /(^|\/)node$/) c = $3; sub(/.*\//, "", c) }
-    (c == "claude" || c == "cli.js") && index($0, "--channels plugin:telegram") { print pid }'); do
+    (c == "claude" || c == "cli.js") && / --channels / && index($0, "plugin:telegram@") { print pid }'); do
   hosts+=("$p")
 done
 # 只算 telegram plugin 的 server：以工作目錄在 plugin cache 下判定，避免誤殺其他專案的 bun server.ts

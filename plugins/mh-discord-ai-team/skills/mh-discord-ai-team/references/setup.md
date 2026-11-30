@@ -35,7 +35,7 @@
 | 3.5 | 邀請 bot | AI | scope `bot`；權限只勾 View Channels、Send Messages、Send Messages in Threads、Read Message History、Attach Files、Add Reactions；🚫 不給 Administrator、Mention Everyone | 否 | 無權限 → 請管理者以邀請連結加入 |
 | 4.1 | 祕書目錄 | AI | 沿用既有 `~/secretary`，沒有才建；非 git repo；含 `data/backlog/requests/` | 否 | 在 repo 內 → 問替代路徑 |
 | 4.2 | 指令檔 | AI | 依 [assets/agents-policy.md](../assets/agents-policy.md) 追加〈Discord AI 團隊〉，缺共用政策段才建；`CLAUDE.md` 一行 `@AGENTS.md`；既有內容逐字保留 | 已有同名段且內容不同才問 | 寫不進 → ⚠️ 並給內容請使用者貼 |
-| 4.3 | 啟動別名 | AI | `claude-im`，依〈祕書目錄〉「啟動」；既有的 `claude-tg` 等別名不動 | 已有同名且內容不同才問 | — |
+| 4.3 | 啟動別名 | AI | `claude-im`，依〈祕書目錄〉「啟動」；與 mh-telegram-ai-team 共用同一行 | 已有同名且內容不同才問 | — |
 | 4.4 | 交接檔 | AI | `HANDOFF.md` 內容依〈祕書目錄〉「交接」，不含 token 與 ID | 否 | — |
 | 5.1 | 前置工具 | AI | `bun`、`jq` 必要；`curl`、`git` 供檢查；缺的依 1.2 直接補裝 | 否 | `bun` 或 `jq` 裝不了 → 擋 5.2 起 |
 | 5.2 | 官方 plugin | AI | `discord@claude-plugins-official` 已安裝 | 否 | 失敗 → 擋相依項，依〈排查〉 |
@@ -86,7 +86,7 @@
 接 IM 的 session 只在祕書目錄啟動，本 skill 的資料也放這裡。同一祕書也接其他平台時共用同一個目錄與 session。
 
 ```text
-~/secretary/                 # 預設路徑，可改（MH_DC_SECRETARY_DIR）；🚫 不得是 git repo（含 ID 與個資）
+~/secretary/                 # 預設路徑，可改（啟動器 MH_IM_SECRETARY_DIR、檢查腳本 MH_DC_SECRETARY_DIR）；🚫 不得是 git repo（含 ID 與個資）
 ├── AGENTS.md                # 資料目錄宣告、〈Discord AI 團隊〉與共用政策段
 ├── CLAUDE.md                # 只寫一行 @AGENTS.md
 ├── .claude/settings.json    # 只在此啟用 discord plugin；其他平台的鍵保留
@@ -94,10 +94,10 @@
 └── data/                    # 各平台共用：internal.md、external.md、backlog/、workspaces.md
 ```
 
-- **啟動**：AI 把別名寫入使用者的 shell 設定檔。啟動腳本會帶起祕書目錄已啟用的所有平台，並在啟動前檢查與補回橋接補丁；路徑由安裝紀錄取得，skill 更新後仍指向新版
+- **啟動**：AI 把下列別名寫入使用者的 shell 設定檔（已有同名且內容不同才問）。它執行任一已安裝 `*-ai-team` skill 的 `scripts/launch.sh`：一次帶起祕書目錄已啟用的 IM 平台，啟動前由各平台 skill 的 `scripts/prestart.sh` 檢查（Discord：補回橋接補丁，補不回本次停用 Discord）；已有接收 session 時不會再起第二個，互動終端會詢問是否結束舊的。路徑由安裝紀錄取得，skill 更新後仍指向新版；`check-setup.sh` 會檢查這一行
 
   ```bash
-  alias claude-im='"$(jq -r '\''.plugins | to_entries[] | select(.key | startswith("mh-discord-ai-team@")) | .value[0].installPath'\'' ~/.claude/plugins/installed_plugins.json)/skills/mh-discord-ai-team/scripts/launch.sh"'
+  alias claude-im='"$(jq -r '\''.plugins | to_entries[] | select(.key | test("^[^@]+-ai-team@")) | .value[0].installPath + "/skills/" + (.key | sub("@.*"; "")) + "/scripts/launch.sh"'\'' ~/.claude/plugins/installed_plugins.json | while read -r f; do [ -x "$f" ] && echo "$f" && break; done)"'
   ```
 - **交接**：建完祕書目錄與別名後，AI 在祕書目錄寫 `HANDOFF.md`（已定案的選擇、接收 session 要做的項目與狀態、注意事項；🚫 不含 token 與 ID），接收 session 每完成一項就更新；token 寫好前不啟動。只在終端機回合依它接續，建置完成即刪
 - **不搬的資料**：token 與 `access.json` 留在 `~/.claude/channels/discord/`，不進祕書目錄

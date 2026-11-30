@@ -33,6 +33,7 @@ base() { # 全部正確的起點
   printf '# 外部\n' > "$SEC/data/external.md"; chmod 600 "$SEC"/data/*.md
   printf '{"id":"1190","username":"a.dc"}\n200' > "$W/me"; printf '{"flags":524288,"bot_public":false}\n200' > "$W/app"
   echo "123 /usr/bin/claude --channels $TGC $DCC" > "$W/ps"; : > "$W/curl.argv"; : > "$W/curl.stdin"
+  sed -n '/^alias claude-im=/p' "$S" > "$H/.bashrc"
 }
 run() { env -u DISCORD_BOT_TOKEN PATH="$W/bin:$PATH" HOME="$H" "$S" "$@" >"$W/out" 2>"$W/err"; rc=$?; cat "$W/out" >> "$W/all"; }
 has() { grep -qE "^$1 +$2" "$W/out" && echo y || echo n; }
@@ -83,7 +84,10 @@ base; echo '| <待填> |' >> "$SEC/data/internal.md"; hit 殘留佔位 WARN 8
 base; chmod 644 "$SEC/data/external.md"; hit 登錄權限 WARN 8
 base; printf '1 /usr/bin/claude --channels %s\n2 node /x/cli.js --channels %s\n' "$DCC" "$DCC" > "$W/ps"; hit 兩個接收 FAIL 10
 base; echo "1 claude --channels $TGC" > "$W/ps"; hit 未帶discord FAIL 10
-base; echo "1 claude --channels $DCC $TGC" > "$W/ps"; hit 順序錯 FAIL 10
+base; echo "1 claude --channels $DCC $TGC" > "$W/ps"; run; ok 順序不拘.無FAIL 0 "$(grep -c '^FAIL' "$W/out")"
+base; rm "$H/.bashrc"; hit 缺別名 WARN 4; ok 缺別名.附定義 1 "$(grep -c 'alias claude-im=' "$W/out")"
+base; echo "alias claude-im='cd ~/secretary && claude'" > "$H/.bashrc"; hit 舊別名 WARN 4
+base; echo "alias claude-im='old'" > "$H/.bashrc"; sed -n '/^alias claude-im=/p' "$S" > "$H/.zshrc"; hit 別名任一份舊即警告 WARN 4
 base; echo "1 claude --channels $DCC" > "$W/ps"; J "$SEC/.claude/settings.json" '.enabledPlugins["telegram@claude-plugins-official"]=false'; run; ok 只Discord.順序不擋 0 $rc
 base; : > "$W/ps"; hit 無接收 INFO 10
 base; echo "1 bash -c claude --channels $DCC" > "$W/ps"; run; ok 不誤中shell y "$(has INFO 10)"

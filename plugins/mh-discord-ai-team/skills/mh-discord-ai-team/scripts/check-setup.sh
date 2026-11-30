@@ -26,7 +26,6 @@ esac
 HERE="$(cd "$(dirname "$0")" && pwd)"
 CH_DIR="$HOME/.claude/channels/discord"
 PLUGIN_KEY="discord@claude-plugins-official"
-TG_KEY="telegram@claude-plugins-official"
 INSTALLED="$HOME/.claude/plugins/installed_plugins.json"
 CACHE_DIR="$HOME/.claude/plugins/cache/claude-plugins-official/discord"
 SEC_DIR="${MH_DC_SECRETARY_DIR:-$HOME/secretary}"
@@ -154,7 +153,6 @@ reg_missing() {
 }
 
 # 步驟 4、8 祕書目錄與登錄檔
-tg_on=0
 if [ -d "$SEC_DIR" ]; then
   if ! command -v git >/dev/null 2>&1; then
     say WARN 4.祕書目錄 "祕書目錄存在；缺 git，是否在 repo 內未檢查"
@@ -165,7 +163,6 @@ if [ -d "$SEC_DIR" ]; then
   fi
   s="$SEC_DIR/.claude/settings.json"
   if jq -e --arg k "$PLUGIN_KEY" '.enabledPlugins[$k] == true' "$s" >/dev/null 2>&1; then say PASS 5.橋接層 "祕書目錄已啟用 discord plugin"; else say FAIL 5.橋接層 "祕書目錄 .claude/settings.json 未啟用 discord plugin"; fi
-  jq -e --arg k "$TG_KEY" '.enabledPlugins[$k] == true' "$s" >/dev/null 2>&1 && tg_on=1
   if grep -q '^## Discord AI 團隊' "$SEC_DIR/AGENTS.md" 2>/dev/null; then say PASS 4.祕書目錄 "AGENTS.md 有〈Discord AI 團隊〉"; else say WARN 4.祕書目錄 "AGENTS.md 缺〈Discord AI 團隊〉段，Discord 一律只收件"; fi
   reg="$SEC_DIR/data/internal.md"
   if [ -f "$reg" ]; then
@@ -183,6 +180,17 @@ else
   say FAIL 4.祕書目錄 "祕書目錄 $SEC_DIR 不存在（MH_DC_SECRETARY_DIR 可改）"
 fi
 
+# 步驟 4.3 啟動別名：shell 設定檔中的 claude-im 須為統一啟動器的定義（與 setup.md〈祕書目錄〉「啟動」同一行）；只檢查、不改寫
+IM_ALIAS="$(cat <<'EOF'
+alias claude-im='"$(jq -r '\''.plugins | to_entries[] | select(.key | test("^[^@]+-ai-team@")) | .value[0].installPath + "/skills/" + (.key | sub("@.*"; "")) + "/scripts/launch.sh"'\'' ~/.claude/plugins/installed_plugins.json | while read -r f; do [ -x "$f" ] && echo "$f" && break; done)"'
+EOF
+)"
+# 各 shell 設定檔裡的每一份都要是新定義；哪一份生效依 shell 而定，不猜
+cur_alias="$(cd "$HOME" && grep -h -E '^[[:space:]]*alias claude-im=' .bashrc .zshrc .bash_aliases .bash_profile .zprofile .profile 2>/dev/null | sed 's/^[[:space:]]*//')"
+if [ -z "$cur_alias" ]; then say WARN 4.啟動別名 "shell 設定檔缺 claude-im，加入這一行：$IM_ALIAS"
+elif ! grep -vxF -- "$IM_ALIAS" <<<"$cur_alias" | grep -q .; then say PASS 4.啟動別名 "claude-im 為統一啟動器"
+else say WARN 4.啟動別名 "claude-im 不是統一啟動器的定義，改為這一行：$IM_ALIAS"; fi
+
 # 步驟 10 接收 session：以執行檔名 claude 篩選再比對參數；npm 安裝者由 node 執行，看第二個字
 procs="$(ps -A -ww -o pid= -o args= 2>/dev/null | awk '
   { c = $2; if (c ~ /(^|\/)node$/) c = $3; sub(/.*\//, "", c) }
@@ -191,9 +199,6 @@ dc_hosts="$(grep -c 'plugin:discord@' <<<"$procs")"; im_hosts="$(grep -c 'plugin
 if [ "$dc_hosts" -gt 1 ]; then say FAIL 10.驗證 "$dc_hosts 個 session 接收 Discord，每則都會重複處理，只能留一個"
 elif [ "$dc_hosts" = 1 ]; then
   say PASS 10.驗證 "接收 session 1 個"
-  if [ "$tg_on" = 1 ] && ! grep 'plugin:discord@' <<<"$procs" | grep -q -- '--channels plugin:telegram@'; then
-    say FAIL 10.驗證 "接收 session 的 --channels 第一個不是 Telegram：以 claude-im 重開"
-  fi
 elif [ "$im_hosts" -gt 0 ]; then say FAIL 10.驗證 "接收 session 未帶 plugin:discord，收不到 Discord：以 claude-im 重開"
 else say INFO 10.驗證 "無接收 session 執行"; fi
 

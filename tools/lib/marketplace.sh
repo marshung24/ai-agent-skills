@@ -192,8 +192,8 @@ marketplace_register() {
     return
   fi
   case "$1" in
-    claude) run "claude：改寫 marketplace 宣告（原 $cur）" claude_declare_source || return 1 ;;
-    codex)  run "codex：改換 marketplace 來源（原 $cur）" codex plugin marketplace remove "$MARKETPLACE" || return 1 ;;
+    claude) run "claude：改寫 marketplace 宣告（原 ${cur}）" claude_declare_source || return 1 ;;
+    codex)  run "codex：改換 marketplace 來源（原 ${cur}）" codex plugin marketplace remove "$MARKETPLACE" || return 1 ;;
   esac
   run "$1：註冊 marketplace $MARKETPLACE" "$1" plugin marketplace add "$new" && return 0
   SOURCE="$cur"

@@ -57,7 +57,7 @@ collect_sources() {
   [ -f "$USAGE_LOG" ] && SOURCES+=("$USAGE_LOG")
 }
 collect_sources
-[ "${#SOURCES[@]}" -gt 0 ] || { echo "查無用量資料（$USAGE_LOG）" >&2; exit 4; }
+[ "${#SOURCES[@]}" -gt 0 ] || { echo "查無用量資料（${USAGE_LOG}）" >&2; exit 4; }
 
 # stat 的旗標風味互不相容：GNU（Linux）用 -c、BSD（macOS）用 -f，偵測一次即可。
 # 🚫 不用 `-c … || -f …` 串接——GNU stat 在 .1 不存在時也會回非零，那會誤觸發

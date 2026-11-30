@@ -50,7 +50,7 @@ case "$CMD" in
   status|consume|reset) shift ;;
   -h|--help) usage; exit 0 ;;
   "") usage >&2; exit 2 ;;
-  *) echo "錯誤：未知的子命令「$CMD」" >&2; usage >&2; exit 2 ;;
+  *) echo "錯誤：未知的子命令「${CMD}」" >&2; usage >&2; exit 2 ;;
 esac
 
 # SOURCE 預設 manual：這支是公開子命令，人可以直接跑。分不出 adapter 與手動扣桶，

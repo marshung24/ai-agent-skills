@@ -385,7 +385,7 @@ do_check() {
     { [ -z "$t" ] || [ "$t" = null ]; } && continue   # 沒設定，沿用上層或內建
     # 型別錯是唯一不會被 reader 警告的失效：jq 的 n(p; d) 直接換成預設，無聲
     if [ "$t" != number ]; then
-      fixed+=("$p：型別是 ${t}、不是數字，reader 靜默改用預設 → 移除")
+      fixed+=("${p}：型別是 ${t}、不是數字，reader 靜默改用預設 → 移除")
       cfg="$(jq --arg p "$p" 'delpaths([$p|split(".")])' <<<"$cfg")"
       continue
     fi
@@ -534,5 +534,5 @@ case "$CMD" in
   unset)     shift; do_unset "$@" ;;
   -h|--help) usage; exit 0 ;;
   "")        usage >&2; exit 2 ;;
-  *)         echo "錯誤：未知的子命令「$CMD」" >&2; usage >&2; exit 2 ;;
+  *)         echo "錯誤：未知的子命令「${CMD}」" >&2; usage >&2; exit 2 ;;
 esac

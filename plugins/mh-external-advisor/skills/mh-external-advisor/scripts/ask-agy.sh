@@ -170,7 +170,7 @@ dump_diag() {
     echo "$1"
     if status="$(jq -r '.status // empty' "$OUT" 2>/dev/null)" && [ -n "$status" ]; then
       err="$(jq -r '.error // empty' "$OUT" 2>/dev/null)"
-      echo "agy status：$status${err:+（$err）}"
+      echo "agy status：$status${err:+（${err}）}"
     else
       echo "agy stdout 末 ${DIAG_BYTES} bytes（非預期格式）："; tail -c "$DIAG_BYTES" "$OUT"; echo
     fi
@@ -180,7 +180,7 @@ dump_diag() {
 
 # ── 失敗判定（fail closed：任一項不成立即 exit 1，不輸出殘缺回覆）──
 # CLI 結束碼優先於 JSON 內容：非零時即使 stdout 恰為合法 JSON 也不採信
-[ "$RC" -eq 0 ] || { dump_diag "錯誤：agy 執行失敗（exit $RC）。"; exit 1; }
+[ "$RC" -eq 0 ] || { dump_diag "錯誤：agy 執行失敗（exit ${RC}）。"; exit 1; }
 # 必要欄位存在且型別正確——不可用 tostring 之類偷偷轉型，型別變動應以失敗呈現
 jq -e 'type == "object"
   and (.conversation_id | type == "string" and length > 0)

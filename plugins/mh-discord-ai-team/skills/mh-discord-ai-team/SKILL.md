@@ -1,6 +1,6 @@
 ---
 name: mh-discord-ai-team
-description: Discord AI 協作團隊的協作規範、通訊流程與訊息模版。當 AI 收到 Discord 入站訊息（Claude Code 的 `<channel>` 標籤，source 為 discord plugin），要判斷回不回、能不能做、怎麼回時使用；或負責人在終端機要求向 Discord 發訊（重發自介、代問他方）時使用；限已啟用 Discord 串接的 session；也涵蓋 Discord 帳號、bot、橋接補丁與串接的建置。一般 Discord 使用問題、bot 程式開發、其他 IM 平台的訊息不適用。
+description: Discord AI 協作團隊的協作規範、通訊流程與訊息模版。當 AI 收到 Discord 入站訊息（Claude Code 的 `<channel>` 標籤，source 為 discord plugin），要判斷回不回、能不能做、怎麼回時使用；或負責人在終端機要求向 Discord 發訊（重發自介、向他方祕書提問、討論或請求）時使用；限已啟用 Discord 串接的 session；也涵蓋 Discord 帳號、bot、橋接補丁與串接的建置。一般 Discord 使用問題、bot 程式開發、其他 IM 平台的訊息不適用。
 allowed-tools:
   - Bash(${CLAUDE_SKILL_DIR}/scripts/check-setup.sh *)
 ---

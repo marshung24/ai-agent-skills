@@ -16,6 +16,7 @@ import { join, relative } from "node:path";
 import {
   envVal, HOME, imEntryCheck, inGitRepo, installed, isClaudeCli, IS_WIN, listProcs, permOf, placeholderLines, procCwd,
   readJson, realDir, registryFiles, report, usageOf, versionCompare, WIN_PERM_SKIP,
+  SECRETARY_DIR,
 } from "./im-lib.ts";
 
 let offline = false;
@@ -28,14 +29,15 @@ else if (a !== undefined) { console.error(`未知參數：${a}`); console.error(
 const CH_DIR = join(HOME, ".claude", "channels", "telegram");
 const ENV = join(CH_DIR, ".env");
 const PLUGIN_KEY = "telegram@claude-plugins-official";
-const SEC_DIR = process.env.MH_TG_SECRETARY_DIR || join(HOME, "secretary");
+const SEC_DIR = SECRETARY_DIR;
 const CACHE_DIR = join(HOME, ".claude", "plugins", "cache", "claude-plugins-official", "telegram");
 const API = process.env.MH_TG_API_BASE || "https://api.telegram.org";
 const { say, finish } = report();
 const tsOf = (name: string) => join(import.meta.dir, name);
 
 // 步驟 5 前置工具：bun 跑 server（本檢查即由 bun 執行）、git 裝強化版
-say("PASS", "5.橋接層", "bun 在 PATH");
+if (Bun.which("bun")) say("PASS", "5.橋接層", "bun 在 PATH");
+else say("FAIL", "5.橋接層", "bun 不在 PATH：claude-im 與 plugin server 都靠 PATH 找 bun，加入 PATH 後重開終端機");
 if (spawnSync("git", ["--version"], { stdio: "ignore", windowsHide: true }).error) say("WARN", "5.橋接層", "git 不在 PATH");
 else say("PASS", "5.橋接層", "git 在 PATH");
 
@@ -208,8 +210,8 @@ if (secOk) {
   }
   let agents = "";
   try { agents = readFileSync(join(SEC_DIR, "AGENTS.md"), "utf8"); } catch {}
-  if (agents.includes("`data/`")) say("PASS", "4.環境設定", "AGENTS.md 已宣告資料目錄");
-  else say("WARN", "4.環境設定", "AGENTS.md 未宣告資料目錄（載入規則見 setup.md〈祕書目錄〉）");
+  if (/^## Telegram AI 團隊/m.test(agents)) say("PASS", "4.環境設定", "AGENTS.md 有〈Telegram AI 團隊〉");
+  else say("WARN", "4.環境設定", "AGENTS.md 缺〈Telegram AI 團隊〉段（載入規則見 setup.md〈祕書目錄〉）");
   const reg = join(SEC_DIR, "data", "internal.md");
   if (existsSync(reg)) {
     say("PASS", "8.登錄檔", "internal.md 已建");
@@ -222,7 +224,7 @@ if (secOk) {
     const n1 = placeholderLines([reg, ...subs]);
     if (n1 > 0) say("WARN", "8.登錄檔", `internal 登錄殘留 ${n1} 行模版佔位 <…>`);
     const n2 = placeholderLines([reg, ...subs], /待確認/);
-    if (n2 > 0) say("WARN", "8.登錄檔", `internal 登錄有 ${n2} 行「待確認」，須負責人定版`);
+    if (n2 > 0) say("WARN", "8.登錄檔", `internal 登錄有 ${n2} 行「待確認」（含其他平台欄位），須負責人定版`);
   } else {
     say("WARN", "8.登錄檔", "缺 data/internal.md（建檔見 internal-setup.md）");
   }
@@ -234,7 +236,7 @@ if (secOk) {
     else say("PASS", "8.登錄檔", "登錄檔權限皆 600");
   }
 } else {
-  say("FAIL", "4.環境設定", `祕書目錄 ${SEC_DIR} 不存在（MH_TG_SECRETARY_DIR 可改；見 setup.md〈祕書目錄〉）`);
+  say("FAIL", "4.環境設定", `祕書目錄 ${SEC_DIR} 不存在（MH_IM_SECRETARY_DIR 可改；見 setup.md〈祕書目錄〉）`);
 }
 
 // 步驟 4.3 啟動入口：shell 設定檔中的 claude-im 須為統一啟動器的定義；只檢查、不改寫
@@ -258,7 +260,7 @@ if (!procs) {
   const rCache = realDir(CACHE_DIR);
   const servers = IS_WIN ? [] : procs.filter(p => /bun.*server\.ts/.test(p.cmd) && (procCwd(p.pid) ?? "").startsWith(rCache + "/")).map(p => p.pid);
   const kept = servers.filter(owned), strays = servers.filter(s => !owned(s));
-  if (hosts.length === 0) say("INFO", "11.驗證", "無接收 session 執行（未帶 --channels 啟動）");
+  if (hosts.length === 0) say("INFO", "11.驗證", "無帶 Telegram 的接收 session（未以 claude-im 啟動，或祕書目錄未啟用 telegram plugin）");
   else if (hosts.length === 1) {
     if (IS_WIN) say("PASS", "11.驗證", `接收 session ${hosts[0]}`);
     else if (kept.length) say("PASS", "11.驗證", `接收 session ${hosts[0]}，其下 server ${kept.length} 個`);
@@ -280,7 +282,8 @@ if (!procs) {
   }
 }
 // token 應只在 .env；export 到 shell 會被所有子行程繼承
-if (Object.keys(process.env).some(k => k.startsWith("TELEGRAM_"))) say("FAIL", "11.驗證", "目前 shell 有 TELEGRAM_ 環境變數");
+const tgEnv = Object.keys(process.env).filter(k => k.startsWith("TELEGRAM_"));
+if (tgEnv.length) say("FAIL", "11.驗證", `目前 shell 有 TELEGRAM_ 環境變數：${tgEnv.join("、")}（請使用者自行移除）`);
 else say("PASS", "11.驗證", "shell 無 TELEGRAM_ 環境變數");
 // 曾連線失敗的 MCP server 會被快取，15 分鐘內同名 server 略過不啟動
 if (Object.keys(readJson(join(HOME, ".claude", "mcp-needs-auth-cache.json")) ?? {}).some(k => /telegram/.test(k))) {

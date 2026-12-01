@@ -7,7 +7,7 @@ HERE=$(cd "$(dirname "$0")" && pwd)
 SRC=$("$HERE/plugin-dir.sh")/server.ts || exit 2
 REPO=$(cd "$HERE/../../../../.." && pwd)
 S=$HERE/../scripts/launch.ts
-W="$(mktemp -d)"; trap 'rm -rf "$W"' EXIT; pass=0; fail=0
+W="$(cd "$(mktemp -d)" && pwd -P)"; trap 'rm -rf "$W"' EXIT; pass=0; fail=0
 ok() { if [ "$2" = "$3" ]; then pass=$((pass+1)); else fail=$((fail+1)); printf 'FAIL %s\n  期望 %s\n  得到 %s\n' "$1" "$2" "$3"; fi; }
 H=$W/home; SEC=$H/secretary; mkdir -p "$H/.claude/plugins" "$SEC/.claude" "$W/p" "$W/tg" "$W/bin"
 printf '#!/usr/bin/env bash\nprintf "%%s\\n" "PWD=$PWD" "$@"\nexit 7\n' > "$W/bin/claude"; chmod +x "$W/bin/claude"
@@ -43,6 +43,7 @@ MH_IM_SECRETARY_DIR=$W/none run; ok 目錄不存在 "2:" "$rc:$args"
 good; mkdir -p "$W/alt/.claude"; echo '{"enabledPlugins":{"discord@claude-plugins-official":true}}' > "$W/alt/.claude/settings.json"
 MH_IM_SECRETARY_DIR=$W/alt run; ok 自訂目錄 "PWD=$W/alt --channels $DCC " "$args"
 MH_DC_SECRETARY_DIR=$W/alt run; ok 自訂目錄.舊變數名 "PWD=$W/alt --channels $DCC " "$args"
+MH_TG_SECRETARY_DIR=$W/alt run; ok 自訂目錄.TG舊變數名 "PWD=$W/alt --channels $DCC " "$args"
 set_on true true; inst "\"mh-telegram-ai-team@x\":[{\"installPath\":\"$REPO/plugins/mh-telegram-ai-team\"}]" "$OFFI"; run
 ok 只裝Telegram_skill "PWD=$SEC --channels $TGC " "$args"
 set_on false true; inst "\"mh-discord-ai-team@x\":[{\"installPath\":\"$REPO/plugins/mh-discord-ai-team\"}]" "$OFFI"; good; run
@@ -104,7 +105,7 @@ set_on true false; run; ok 既有session不同平台不擋 "PWD=$SEC --channels 
 noproc; set_on true true
 # 選版：另一份啟動器版本較高就由它接手；已接手者不再轉交
 CS=$W/c-ai-team/skills/c-ai-team/scripts; mkdir -p "$CS"; cp "$HERE/../scripts/im-lib.ts" "$CS/"
-sed 's/^const LAUNCHER_VERSION = 2;$/const LAUNCHER_VERSION = 9; console.error("HANDOFF");/' "$HERE/../scripts/launch.ts" > "$CS/launch.ts"
+sed 's/^const LAUNCHER_VERSION = 3;$/const LAUNCHER_VERSION = 9; console.error("HANDOFF");/' "$HERE/../scripts/launch.ts" > "$CS/launch.ts"
 inst "\"a-ai-team@x\":[{\"installPath\":\"$W/a-ai-team\"}]" "\"c-ai-team@x\":[{\"installPath\":\"$W/c-ai-team\"}]"; set_on true false
 run; ok 選版.較高者接手 "1:PWD=$SEC --channels $TGC " "$(grep -c HANDOFF "$W/err"):$args"
 MH_IM_LAUNCHER_HANDOFF=1 run; ok 選版.已接手不轉交 0 "$(grep -c HANDOFF "$W/err")"

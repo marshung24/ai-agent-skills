@@ -1,7 +1,7 @@
 // IM 祕書 session 統一啟動器：一次帶起祕書目錄已啟用的 IM 平台；各平台的啟動前檢查交給該平台 skill 的 scripts/prestart.ts
 //
 // 使用情境：以 claude-im 取代直接下 claude --channels；每個 *-ai-team skill 各帶一份相同的本檔，版本較高的一份接手執行
-// 輸入：MH_IM_SECRETARY_DIR（預設 ~/secretary；相容 MH_DC_SECRETARY_DIR）下 .claude/settings.json 的 enabledPlugins；
+// 輸入：祕書目錄（im-lib.ts SECRETARY_DIR）下 .claude/settings.json 的 enabledPlugins；
 //       installed_plugins.json 中名稱符合 *-ai-team@* 的 plugin
 // 結束碼：2 祕書目錄不存在或設定檔無法解析／3 已有接收 session 而未啟動／127 缺 claude；其餘為 claude 的結束碼
 //
@@ -10,9 +10,9 @@ import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync, readSync } from "node:fs";
 import { constants } from "node:os";
 import { join, resolve } from "node:path";
-import { alive, cliArgv, HOME, installed, IS_WIN, isClaudeCli, listProcs, procStart, terminate } from "./im-lib.ts";
+import { alive, cliArgv, HOME, installed, SECRETARY_DIR, IS_WIN, isClaudeCli, listProcs, procStart, terminate } from "./im-lib.ts";
 
-const LAUNCHER_VERSION = 2;
+const LAUNCHER_VERSION = 3;
 const PRESTART_CONTRACT = 2;
 
 // skillDirs — 已安裝的 *-ai-team skill：[skill 名稱, skill 目錄]
@@ -54,7 +54,7 @@ async function main(): Promise<number> {
   const claudeArgv = cliArgv("claude", []);
   if (!claudeArgv) { console.error("缺 claude（或無法解析 Windows 的 claude.cmd 入口）"); return 127; }
 
-  const secDir = process.env.MH_IM_SECRETARY_DIR || process.env.MH_DC_SECRETARY_DIR || join(HOME, "secretary");
+  const secDir = SECRETARY_DIR;
   try { process.chdir(secDir); } catch { console.error(`祕書目錄不存在：${secDir}`); return 2; }
 
   // 已啟用的平台：沒有設定檔視為都沒啟用，壞掉的設定檔不猜

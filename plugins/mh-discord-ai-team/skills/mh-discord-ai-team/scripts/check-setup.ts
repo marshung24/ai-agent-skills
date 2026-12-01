@@ -16,6 +16,7 @@ import { join } from "node:path";
 import {
   envVal, HOME, imEntryCheck, inGitRepo, installPaths, INSTALLED, isClaudeCli, IS_WIN, listProcs, permOf, placeholderLines,
   procAgeSec, procCwd, readJson, realDir, registryFiles, report, usageOf, WIN_PERM_SKIP,
+  SECRETARY_DIR,
 } from "./im-lib.ts";
 
 let offline = false;
@@ -29,12 +30,13 @@ const CH_DIR = join(HOME, ".claude", "channels", "discord");
 const ENV = join(CH_DIR, ".env");
 const PLUGIN_KEY = "discord@claude-plugins-official";
 const CACHE_DIR = join(HOME, ".claude", "plugins", "cache", "claude-plugins-official", "discord");
-const SEC_DIR = process.env.MH_DC_SECRETARY_DIR || join(HOME, "secretary");
+const SEC_DIR = SECRETARY_DIR;
 const API = process.env.MH_DC_API_BASE || "https://discord.com/api/v10";
 const { say, finish } = report();
 
 // 步驟 5 前置工具：bun 跑 server（本檢查即由 bun 執行）
-say("PASS", "5.橋接層", "bun 在 PATH");
+if (Bun.which("bun")) say("PASS", "5.橋接層", "bun 在 PATH");
+else say("FAIL", "5.橋接層", "bun 不在 PATH：claude-im 與 plugin server 都靠 PATH 找 bun，加入 PATH 後重開終端機");
 
 // 步驟 2、3、6 帳號、bot 與 token
 // api：回 [HTTP 狀態碼（無回應為 0）, 回應 JSON]；token 只放請求標頭
@@ -93,6 +95,7 @@ if (paths.length) {
   const rc = spawnSync(process.execPath, [patcher, "--check"], { stdio: "ignore" }).status;
   if (rc === 0) say("PASS", "5.橋接層", "橋接補丁在位");
   else if (rc === 1) say("FAIL", "5.橋接層", `橋接補丁不在位：跑 bun ${patcher} --apply 後重開接收 session`);
+  else if (rc === 127) say("FAIL", "5.橋接層", `已登記安裝但找不到 plugin 檔案（快取被清？）：重裝 ${PLUGIN_KEY}`);
   else say("FAIL", "5.橋接層", "橋接補丁與目前 plugin 版本不相容：更新本 skill；之前 Discord 停用");
 } else {
   say("FAIL", "5.橋接層", `${PLUGIN_KEY} 未安裝`);
@@ -179,7 +182,7 @@ if (existsSync(SEC_DIR) && statSync(SEC_DIR).isDirectory()) {
     else say("PASS", "8.登錄檔", "登錄檔權限皆 600");
   }
 } else {
-  say("FAIL", "4.祕書目錄", `祕書目錄 ${SEC_DIR} 不存在（MH_DC_SECRETARY_DIR 可改）`);
+  say("FAIL", "4.祕書目錄", `祕書目錄 ${SEC_DIR} 不存在（MH_IM_SECRETARY_DIR 可改）`);
 }
 
 // 步驟 4.3 啟動入口：shell 設定檔中的 claude-im 須為統一啟動器的定義；只檢查、不改寫
@@ -221,7 +224,8 @@ if (!procs) {
   }
 }
 // token 應只在 .env；export 到 shell 會被所有子行程繼承
-if (Object.keys(process.env).some(k => k.startsWith("DISCORD_"))) say("FAIL", "10.驗證", "目前 shell 有 DISCORD_ 環境變數");
+const dcEnv = Object.keys(process.env).filter(k => k.startsWith("DISCORD_"));
+if (dcEnv.length) say("FAIL", "10.驗證", `目前 shell 有 DISCORD_ 環境變數：${dcEnv.join("、")}（請使用者自行移除）`);
 else say("PASS", "10.驗證", "shell 無 DISCORD_ 環境變數");
 
 finish();

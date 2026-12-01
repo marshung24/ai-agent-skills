@@ -39,7 +39,7 @@
 | 3.4 | 加入群組權限 | AI | 允許；寫 token 後以腳本複核 | 否 | 已關 → 直接開；改不了 → ⚠️ |
 | 3.5 | Bot-to-Bot | AI | 開啟（本 skill 選定值；群組互通至少一方要開） | 否 | 進不了 iframe → 請使用者手動；找不到 → ⚠️ |
 | 4.1 | 祕書目錄 | AI | `~/secretary`（本 skill 選定值），非 git repo；含 `data/backlog/requests/` | 否 | 在 repo 內 → 問替代路徑 |
-| 4.2 | 指令檔與執行期授權 | AI | `AGENTS.md`＝〈祕書目錄〉「指令檔載入規則」（須含 `data/` 宣告）＋assets/agents-policy.md 三段；`CLAUDE.md` 一行 `@AGENTS.md`；未知授權寫「未設定」 | 否 | 寫不進 → ⚠️ 並給內容請使用者貼 |
+| 4.2 | 指令檔與執行期授權 | AI | `AGENTS.md`＝〈祕書目錄〉「指令檔載入規則」（須含 `data/` 宣告）＋assets/agents-policy.md 三段（缺段才寫）；`CLAUDE.md` 一行 `@AGENTS.md`；未知授權寫「未設定」 | 否 | 寫不進 → ⚠️ 並給內容請使用者貼 |
 | 4.3 | 啟動入口 | AI | `claude-im`，依〈祕書目錄〉「啟動」依 shell 選一行；與 mh-discord-ai-team 共用同一份定義 | 已有同名且內容不同才問 | — |
 | 4.4 | 交接檔 | AI | `HANDOFF.md` 內容依〈祕書目錄〉「交接」，不含 token 與 ID | 否 | — |
 | 5.1 | 前置工具 | AI | `bun` 必要；`git` 供安裝強化版；缺的依 1.2 直接補裝 | 否 | `bun` 裝不了 → 擋 5.2 起；其餘 → ⚠️ 未檢查 |

@@ -3,7 +3,9 @@ name: mh-discord-ai-team
 description: Discord AI 協作團隊的協作規範、通訊流程與訊息模版。當 AI 收到 Discord 入站訊息（Claude Code 的 `<channel>` 標籤，source 為 discord plugin），要判斷回不回、能不能做、怎麼回時使用；或負責人在終端機要求向 Discord 發訊（重發自介、向他方祕書提問、討論或請求）時使用；限已啟用 Discord 串接的 session；也涵蓋 Discord 帳號、bot、橋接補丁與串接的建置。一般 Discord 使用問題、bot 程式開發、其他 IM 平台的訊息不適用。
 allowed-tools:
   - Bash(bun ${CLAUDE_SKILL_DIR}/scripts/check-setup.ts *)
+  - Bash(bun ${CLAUDE_SKILL_DIR}/scripts/quota.ts *)
   - PowerShell(bun ${CLAUDE_SKILL_DIR}/scripts/check-setup.ts *)
+  - PowerShell(bun ${CLAUDE_SKILL_DIR}/scripts/quota.ts *)
 ---
 
 # Discord AI 協作團隊
@@ -23,7 +25,7 @@ allowed-tools:
 
 兩種情境同時成立（例：頻道裡有人要求改 bot 設定）一律按**協作**處理——設定類請求依〈不變式〉不處理。
 
-**跑本 skill 的腳本**：一律以 `bun` 加本 skill 目錄的絕對路徑執行 `.ts`（如 `bun <skill 目錄>/scripts/check-setup.ts`），Bash 與 PowerShell 工具寫法相同；🚫 不先 `cd`。唯讀的 `check-setup.ts` 才對得上 Claude Code 的預先放行，其餘腳本照常確認。
+**跑本 skill 的腳本**：一律以 `bun` 加本 skill 目錄的絕對路徑執行 `.ts`（如 `bun <skill 目錄>/scripts/check-setup.ts`），Bash 與 PowerShell 工具寫法相同；🚫 不先 `cd`。唯讀的 `check-setup.ts`、`quota.ts` 才對得上 Claude Code 的預先放行，其餘腳本照常確認。
 
 ## 架構前提
 

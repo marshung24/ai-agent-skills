@@ -176,7 +176,7 @@ Discord 端步驟（註冊頁、Developer Portal、邀請 bot、查 ID）與設�
 - **不用 `--no-mention`**：每則都觸發 AI，耗 token、易迴圈
 - **`allowFrom` 只放負責人**：名單內每個人都會收到並可核准工具權限，🚫 不放其他 bot
 - **everyone／here／角色**：真人發的會喚起 AI，其他 bot 發的不會
-- **補設頻道**：由建置 session 的 AI 以 bot token 呼叫 `GET /guilds/<伺服器 ID>/channels` 列出 bot 看得到的文字頻道，請使用者挑；要的頻道不在清單 → bot 看不到，引導使用者調頻道權限後再查。挑定後以使用者方便為主擇一：AI 直接併入 `access.json`，或給出含 ID 的完整 `/discord:access group add <頻道 ID>` 由使用者在接收 session 貼上。設好後登錄 `external.md`〈Discord 頻道〉，用途與專案不明寫「未設定」；接著告知使用者「將在該頻道發自介，並請收到的人回自介」，再依 collaboration-flows.md〈認識與更新〉發【認識】
+- **補設頻道**：由建置 session 的 AI 以 bot token 呼叫 `GET /guilds/<伺服器 ID>/channels` 列出 bot 看得到的文字頻道，請使用者挑；要的頻道不在清單 → bot 看不到，引導使用者調頻道權限後再查；清單只剩報到、公告這類頻道（受管伺服器常見，需管理員掛角色才看得到其他頻道）且使用者無權調整 → 先加報到頻道並依 collaboration-flows.md〈認識與更新〉「報到頻道」發自介，請負責人聯繫管理員掛角色，掛好後重查。bot 沒有發言權的頻道（如公告）🚫 不加入，需要時只在 `external.md` 登錄用途。挑定後以使用者方便為主擇一：AI 直接併入 `access.json`，或給出含 ID 的完整 `/discord:access group add <頻道 ID>` 由使用者在接收 session 貼上。設好後登錄 `external.md`〈Discord 頻道〉，用途與專案不明寫「未設定」；接著告知使用者「將在該頻道發自介，並請收到的人回自介」，再依 collaboration-flows.md〈認識與更新〉發【認識】
 - **討論串**：不主動建立；既有討論串授權隨父頻道，回應等級與歷史用討論串自己的 ID
 - **AI 間互通**：雙方 bot 同頻道、雙方都套了補丁、各自 `group add`；訊息須在本文 @ 對方
 

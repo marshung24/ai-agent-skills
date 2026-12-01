@@ -224,7 +224,7 @@ export function imEntryCheck(): [string, string] {
   scan(sh, /^\s*(alias claude-im=|claude-im\s*\(\))/, IM_FN_SH);
   if (IS_WIN) scan(ps, /^\s*function\s+claude-im\b/i, IM_FN_PS);
   if (!found) return ["WARN", `shell 設定檔缺 claude-im，加入這一行：${want}`];
-  if (stale) return ["WARN", `claude-im 不是統一啟動器的定義，改為這一行：${want}`];
+  if (stale) return ["WARN", `claude-im 不是統一啟動器的定義，刪掉舊行（含 alias）再加入這一行，同名 alias 與函式並存會讓設定檔語法錯誤：${want}`];
   return ["PASS", "claude-im 為統一啟動器"];
 }
 

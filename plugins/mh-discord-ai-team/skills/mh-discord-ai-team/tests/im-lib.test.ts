@@ -55,7 +55,7 @@ test("入口 JS 還原參數：bash 原樣、PowerShell 版經 JSON＋base64（�
   writeFileSync(join(d, "launch.ts"), "console.log(JSON.stringify(process.argv.slice(2)))");
   const js = IM_FN_SH.slice(IM_FN_SH.indexOf("bun -e '") + 8, IM_FN_SH.indexOf("' --"));
   const args = ["--settings", '{"model":"sonnet"}', "a b&c"];
-  const run = (a: string[]) => Bun.spawnSync([process.execPath, "-e", js, "--", ...a], { env: { ...process.env, HOME: h } }).stdout.toString().trim();
+  const run = (a: string[]) => Bun.spawnSync([process.execPath, "-e", js, "--", ...a], { env: { ...process.env, HOME: h, USERPROFILE: h } }).stdout.toString().trim();
   expect(JSON.parse(run(args))).toEqual(args);
   expect(JSON.parse(run(["--mh-b64", Buffer.from(JSON.stringify(args)).toString("base64")]))).toEqual(args);
   expect(JSON.parse(run(["--mh-b64", Buffer.from(JSON.stringify("solo")).toString("base64")]))).toEqual(["solo"]);
@@ -68,4 +68,12 @@ test("npm 的 .cmd 入口解析出實際 JS，不經 cmd.exe（參數含 & 才�
   expect(npmShimTarget(shim)).toBe(join(d, "node_modules/@anthropic-ai/claude-code/cli.js"));
   writeFileSync(shim, "@echo off\r\nsomething.exe %*\r\n");
   expect(npmShimTarget(shim)).toBeNull();
+});
+
+test("兩份 setup.md 的 claude-im 定義與程式的標準定義一致", () => {
+  for (const p of ["mh-discord-ai-team", "mh-telegram-ai-team"]) {
+    const doc = require("fs").readFileSync(join(import.meta.dir, "../../../..", p, "skills", p, "references", "setup.md"), "utf8");
+    expect(doc).toContain(IM_FN_SH);
+    expect(doc).toContain(IM_FN_PS);
+  }
 });

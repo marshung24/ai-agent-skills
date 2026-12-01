@@ -11,7 +11,7 @@
 | `patch-bridge.test.sh` | `patch-bridge.ts` 的 CLI 契約、狀態判定（未補／已補／不相容）、失敗不改檔與還原 |
 | `launch.test.sh` | IM 統一啟動器 `launch.ts`：以兩個 skill 的真實 `prestart.ts` 驗啟動參數、補丁失敗時停用 Discord、孤兒 Telegram server、stdin 補丁補回、鎖檔持有者；以假 prestart 驗結束碼、契約版本、選版與重複啟動（含以 pty 驗互動詢問）；兩個 skill 的 `launch.ts`、`im-lib.ts` 逐字相同 |
 | `check-setup.test.sh` | `check-setup.ts` 各步驟的 FAIL／WARN 判定，token 只在請求標頭、不外洩 |
-| `im-lib.test.ts` | 共用函式的平台無關判定：Windows 命令列解析、程序清單格式、`claude-im` 兩種 shell 定義 |
+| `im-lib.test.ts` | 共用函式的平台無關判定：Windows 命令列解析、程序清單格式、`claude-im` 兩種 shell 定義及其與兩份 setup.md 一致；入口測試隔離 HOME 與 USERPROFILE |
 | `patch-pure.test.ts` | 補丁注入的判定函式：放行、核准身分、限速窗邊界 |
 | `sim.test.ts`（＋`sim-preload.ts`） | 以假 discord.js 連線、MCP 用戶端驅動原版與補強版 `server.ts`，比對入站、核准、限速、出站行為 |
 

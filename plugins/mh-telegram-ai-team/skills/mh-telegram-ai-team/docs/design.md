@@ -7,7 +7,7 @@
 > - 執行規則（分級、授權、訊息契約）→ [references/collaboration.md](../references/collaboration.md)；情境流程 → [references/collaboration-flows.md](../references/collaboration-flows.md)；[SKILL.md](../SKILL.md)〈不變式〉
 > - 建置、排查、驗證步驟 → [references/setup.md](../references/setup.md)
 > - 討論 `backlog/issues/` 的分類與揭露繼承（草稿、未啟用）→ [backlog-issues-draft.md](backlog-issues-draft.md)
-> - 平台與橋接層的調查、內部行為、多人部署 → [platforms.md](platforms.md)；Discord → [discord.md](discord.md)
+> - 平台與橋接層的調查、內部行為、多人部署 → [platforms.md](platforms.md)；Discord → mh-discord-ai-team skill 的 `docs/platforms.md`
 > - 驗收 → [test-cases.md](test-cases.md)
 
 ## 1. 目標

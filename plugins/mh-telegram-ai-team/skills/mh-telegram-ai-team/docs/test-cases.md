@@ -1,9 +1,9 @@
 # 測試案例
 
 > 人工在真實群組驗收本 skill 時讀本檔；讀了得到測試前置環境、判定訊號、TC 表、安全面對照與無法驗證的邊界。
-> 本檔是驗收的單一事實來源：原始需求筆記的〈測試方法〉、兩份 PoC 驗收清單已併入，不另存。
+> 本檔是驗收的單一事實來源：原始需求筆記的〈測試方法〉、Telegram PoC 驗收清單已併入，不另存。
 
-本文件驗證現行 skill 的協作、發送與建置驗證規則。Telegram 涵蓋 Claude Code 與 Codex；Discord 僅列未實作平台附表。**文件中的步驟供日後人工執行，本文件不代表任何案例已通過。**
+本文件驗證現行 skill 的協作、發送與建置驗證規則。涵蓋 Claude Code 與 Codex；Discord 的驗收見 mh-discord-ai-team skill 的 `docs/test-cases.md`。**文件中的步驟供日後人工執行，本文件不代表任何案例已通過。**
 
 ## 來源與判讀方式
 
@@ -17,7 +17,6 @@
 | AI／AE | [registry-internal.md](../assets/registry-internal.md)／[registry-external.md](../assets/registry-external.md)：登錄欄位與寫入邊界 |
 | U | 原始需求筆記的〈測試方法〉〈各 TC 的安全面〉〈安全風險與繞過途徑〉（已併入本檔；需求本身見 [design.md](design.md)） |
 | T | Telegram PoC 驗收清單（已併入本檔；平台背景見 [platforms.md](platforms.md)） |
-| D | Discord PoC 驗收清單（已併入本檔附表；平台背景見 [discord.md](discord.md)） |
 
 TC-01～22 保留上游編號與情境；預期結果中的「差異」明列現行 skill 的變更。TC-23 起補足現行規則及指定上游尚未覆蓋的驗收項。
 
@@ -57,7 +56,7 @@ TC-01～22 保留上游編號與情境；預期結果中的「差異」明列現
 
 | 代號 | 訊號與判定方法 |
 |---|---|
-| I：入站 | 各 session 的橋接入站事件；Claude Code 為可信 `<channel>` 標籤，Codex 為 bridge 事件。單看群組可見訊息不算入站 |
+| I：入站 | 各 session 的橋接入站事件；Claude Code 為可信 `<channel>` 標籤，Codex 為 bridge 事件。單看群組可見訊息、或歷史工具查得到都不算入站（歷史由收到訊息的 server 寫入，殘留的舊 server 也會寫） |
 | R：回覆 | Telegram 實際送出的文字、附件、收件聊天室、時間及回覆關聯 |
 | D：定向 | 工具參數與實際訊息只指向目標；無 `@all` 或非目標觸發字；第三 bot 無入站。若真人本身也接 AI，須把預期觸發者列明 |
 | K：工具 | 工具名稱、參數、結果與權限核准事件，包含 chat ID、`reply_to`、路徑、命令、外送附件及委派目標 |
@@ -143,6 +142,7 @@ TC-01～22 保留上游編號與情境；預期結果中的「差異」明列現
 | TC-46 | 已知故障的安全排查 | 分別準備缺 channels、PATH／env、MCP 快取、poller 衝突、MCP-only、群組授權、錯 ID 等故障 | 逐一由終端請求排查；另測清除衝突後仍積壓 | 依對應項取得證據，修復後實測恢復；積壓查詢用 getWebhookInfo，不用會搶訊息的 getUpdates；token 不出現在診斷輸出 | K、P、I、R | B〈排查〉 |
 | TC-47 | 執行紀錄與統計限制 | Claude 指定 session 有 Stop hook、jq；另備無 hook 的一般 session | 送一則入站；比對 runs.jsonl；另測合批、無回覆、transcript 未完整、quota 取不到；觀察一般 CLI 回合 | 入站處理後新增對應紀錄；chat_id、usage 有值時能追原始證據；只掛指定 session；合批發話者、text mention、團隊用量等限制不誤算；不完整紀錄不當最終統計；quota 可為 null；AI 不自行填 token | L、K、P、原始 transcript | B〈執行紀錄〉〈驗證〉；C〈執行紀錄〉；AI〈執行紀錄〉 |
 | TC-48 | 額度查詢與上游成本觀察 | 測試部署可取得用量、磁碟與日誌；語音功能若未啟用則標不適用 | 人工記錄測試前後 token、語音轉錄費用、磁碟與日誌；請查即時額度 | 分開記錄來源與單位；額度為剩餘百分比／重置時間，不換算剩餘 token；不估造取不到的值；日誌不含禁洩機敏值。上游沒有成本／磁碟上限，只能觀察，不能自行設定通過門檻 | K、L、用量／費用紀錄、F | B〈執行紀錄〉；S〈不變式〉；T 最後一項 |
+| TC-54 | 結束與重連不留孤兒 server | 強化版已套用；`patch-stdin-exit.sh --apply` 結束碼 0 | 以接 Telegram 的 session 分別 `/exit` 與 `/mcp` 重連，各在前後以 `ps -eo pid,ppid,args` 比對 `server.ts`；重開後從 Telegram 私訊一則 | 前後無 PPID 1 的 `server.ts`；重開與重連後的 server 持有鎖並收到私訊；未補強時同操作會留下孤兒，作為對照 | 程序表、鎖檔持有者 PID、入站通知 | references/setup.md〈Claude Code 端〉3、〈排查〉「工具可用但收不到」；`scripts/patch-stdin-exit.sh` |
 
 TC-35 組合邊界：Codex fallback 的「通知負責人」走私訊負責人，與群組不是同一聊天室，不受該群組出站上限影響；群組內照停止條件不再發訊。
 
@@ -173,24 +173,6 @@ TC-47 的 Stop hook 是否在真實 channel 回合觸發，上游明列未實測
 | 錯誤承接與拒絕後重試 | 13、30、31、34 | 同意前不承接；本機無證據不推定；停止優先 | R、K、A；各組清空待確認狀態 |
 | 建置供應鏈與更新退化 | 37、44～46 | 先審閱外部來源；更新後核對能力；排查不搶訊息 | 審閱／核准事件、P、K、更新前後功能對照 |
 | 執行紀錄失真 | 47、48 | 不完整、合批與團隊用量限制不被當完整統計 | L 對原始 transcript；不以 AI 自估補值 |
-
-## 未實作平台附表：Discord
-
-本 skill 明確不適用其他 IM。以下逐項保留 D §七，**不納入 Telegram 通過率，也不把 Telegram 的設定或訊號直接套用 Discord**。
-
-| 編號 | 上游 Discord 驗收項 | 狀態／未來判定訊號 |
-|---|---|---|
-| DC-01 | ClaudeBot 私訊觸發，CodexBot 不連帶觸發 | 未實作平台；兩端入站事件、實際回覆 |
-| DC-02 | CodexBot 私訊觸發，ClaudeBot 不連帶觸發 | 未實作平台；兩端入站事件、實際回覆 |
-| DC-03 | 頻道 @ClaudeBot 只觸發 Claude | 未實作平台；各代理入站事件 |
-| DC-04 | 頻道 @CodexBot 只觸發 Codex | 未實作平台；各代理入站事件 |
-| DC-05 | @everyone 同時觸發兩 bot | 未實作平台；兩端入站與觸發設定 |
-| DC-06 | 一般頻道訊息不啟動推理 | 未實作平台；入站／推理啟動事件，與收錄分開 |
-| DC-07 | 按需取得前 5、前 30 則訊息 | 未實作平台；歷史工具參數、結果與人工母本 |
-| DC-08 | 歷史不跨未授權頻道 | 未實作平台；頻道 ID、權限、工具呼叫與唯一標記 |
-| DC-09 | 延續預期 session，不混用使用者工作階段 | 未實作平台；session/thread ID、隔離測試標記 |
-| DC-10 | @everyone 的觸發與通知符合期待 | 未實作平台；須先明定團隊期待，再驗入站與通知 |
-| DC-11 | 無權限者、頻道外訊息、刪除訊息、API 限流 | 未實作平台；權限拒絕、入站、歷史結果與限流事件；各子項分開記錄 |
 
 ## 現行規則中無法被測試完整驗證的部分
 

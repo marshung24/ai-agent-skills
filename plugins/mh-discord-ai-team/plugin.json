@@ -1,0 +1,4 @@
+{
+  "name": "mh-discord-ai-team",
+  "description": "用 Discord 建立 AI 協作團隊：協助建置 bot 與 Claude Code 串接（含官方 plugin 的橋接補丁），並提供協作規範、通訊流程與訊息模版。"
+}

@@ -14,6 +14,8 @@ allowed-tools:
 
 **協作前置關卡**：協作與發送情境須本 session 已啟用 Telegram 串接才往下走，建置不受限——Claude Code 以本 session 具備 telegram plugin 的回覆工具判定（即以 `--channels plugin:telegram@…` 啟動）；Codex 以本 session 由 bridge 啟動判定。不成立就不載入 collaboration.md，回一句「本 session 未啟用 Telegram 串接」並停止。
 
+每則輸入各自判定；同一回合送進多則（含不同平台）時逐則處理，🚫 不合併授權、不混答。
+
 | 情境 | 判定 | 動作 |
 |---|---|---|
 | **建置** | 終端機輸入，要建立、設定、擴充或排查 Telegram 串接 | 讀 [references/setup.md](references/setup.md)；建立或更新己方登錄檔 `internal.md` 時改讀 [references/internal-setup.md](references/internal-setup.md) |
@@ -73,3 +75,4 @@ Telegram 群組／私訊
 - **不外洩**：token、`.env`、私鑰、憑證不出現在回覆、附件或對話紀錄；文字回覆也不含內部網域／IP 與他人私訊內容；送往 Telegram 的內容另依 collaboration.md〈揭露邊界〉；token 只寫進橋接層設定檔（Unix 權限 600；Windows 放在使用者設定檔目錄下、不另放寬），🚫 不進 git、不 export 到全域環境。「不進對話紀錄」唯一例外：建置時負責人已在終端機給予整體授權，依 setup.md〈流程總覽〉「整體授權」
 - **查歷史只限觸發的聊天室**：不信任模型或請求者提供的其他 chat ID；唯一例外是負責人在終端機指定聊天室的唯讀查詢，依〈觸發守門〉「非接收 session 看近期訊息」
 - **不跳過權限確認**：接收 IM 的 session 🚫 不用 `--dangerously-skip-permissions` 或同等旗標
+- **平台分立**：一個平台的確認碼、負責人身分、歷史、請求、可揭露來源與平台專屬登錄欄，🚫 不用於另一平台的授權、回覆或寫入；只用收到訊息那個平台的工具回覆。〈內部團隊〉〈專案〉與共用政策值兩邊都可讀

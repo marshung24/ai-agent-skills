@@ -1,6 +1,6 @@
 # Telegram 話題調查
 
-評估群組要不要啟用話題（Topics／forum）、或排查話題內誤觸發與回錯位置時讀本檔；讀了得到話題的平台機制、Claude Code 端強化版對話題的處理、離線模擬結果、風險與待確認事項。現行規範以 [SKILL.md](../SKILL.md) 與 [references/](../references/) 為準，**目前沒有話題的專屬規則**；其他平台與橋接層事實見 [platforms.md](platforms.md)。
+評估群組要不要啟用話題（Topics／forum）、或排查話題內誤觸發與回錯位置時讀本檔；讀了得到話題的平台機制、Claude Code 端強化版對話題的處理、離線模擬結果、風險與待確認事項。實際協作依 [SKILL.md](../SKILL.md)〈觸發守門〉載入執行規則，**目前沒有話題的專屬規則**；其他平台與橋接層事實見 [platforms.md](platforms.md)。
 
 - **資料日期**：2026-11-24
 - **查證版本**：官方 telegram plugin 0.0.7，覆蓋強化版的 `server.ts`（sha256 前 12 碼 `07ef47c172f6`，含本機歷史保存上限調整）

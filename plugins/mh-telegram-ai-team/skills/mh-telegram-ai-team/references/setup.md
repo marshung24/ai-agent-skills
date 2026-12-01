@@ -163,14 +163,14 @@ Telegram 端步驟（BotFather 對話、bot 參數、拉 bot 進群、查 ID）�
 
 ## bot 參數
 
-建置與排查時逐項查現值並與「建議」比對；值依 checklist 3.3–3.5，不符就直接改成建議值，查不到的標 ⚠️，不擋流程。
+建置與排查時逐項查現值，與 checklist 3.3–3.5 的固定值比對，不符就直接改；查不到的標 ⚠️，不擋流程。
 
-| 參數 | 位置 | 建議 | 注意 |
-|---|---|---|---|
-| 隱私模式 | BotFather `/setprivacy` | `Disable`（強化版收錄未 @ 的群組訊息當上下文的必要條件） | 改後**須把 bot 移出群組再加入**才生效；以 `check-setup.ts` 的結果確認 |
-| Bot-to-Bot Communication Mode | BotFather Mini App（輸入框旁 Open）→ 選 bot → Bot Settings | 開啟（至少一方開即可互通） | `/mybots` 選單內**沒有**此項 |
-| 加入群組 | `/setjoingroups` | 預設允許 | 關閉後他人無法拉此 bot 進群；以 `check-setup.ts` 的結果確認 |
-| 換 token | `/revoke` | token 外洩時 | 換完要重寫橋接層設定檔 |
+| 參數 | 位置 | 注意 |
+|---|---|---|
+| 隱私模式（3.3） | BotFather `/setprivacy` | 改後**須把 bot 移出群組再加入**才生效；以 `check-setup.ts` 的結果確認 |
+| Bot-to-Bot Communication Mode（3.5） | BotFather Mini App（輸入框旁 Open）→ 選 bot → Bot Settings | `/mybots` 選單內**沒有**此項 |
+| 加入群組（3.4） | `/setjoingroups` | 關閉後他人無法拉此 bot 進群；以 `check-setup.ts` 的結果確認 |
+| 換 token | `/revoke` | token 外洩時用；換完要重寫橋接層設定檔 |
 
 ## Claude Code 端
 
@@ -293,7 +293,6 @@ Telegram 端步驟（BotFather 對話、bot 參數、拉 bot 進群、查 ID）�
 - **內容**：在 AI 工具的權限設定（如 Claude Code 祕書目錄 `.claude/settings.json` 的 `permissions.deny`）拒寫 `access.json`、`.env`、`settings.json`、本 skill 與 `internal.md`、`data/internal/`、祕書目錄的 `AGENTS.md`／`CLAUDE.md`
 - **作用**：SKILL.md〈不變式〉只是軟限制，這層由工具擋下；不設時只靠軟限制與權限確認
 - **副作用**：祕書 session 內的 `/telegram:access`（配對、`group add`、`set`）與建檔寫入會一併被擋，日後要改須暫時移除對應規則並重開 session
-- **提早設的後果**：擋住配對、群組授權與 `internal.md` 建檔，故放最後
 
 ## 排查
 

@@ -220,6 +220,10 @@ Telegram 端步驟（BotFather 對話、bot 參數、拉 bot 進群、查 ID）�
 - **`autoApproveTools` 只放唯讀工具**：清單內工具不經確認
 - **限速用 `limits`**：在 `access.json` 頂層設 `limits`（`messagesPerMinute`／`messagesPerHour`／`tokensPerDay`，可用 `userLimits.<ID>` 逐欄覆寫），超限訊息在進 session 前丟棄，是防 AI 間迴圈的硬防線；同一套強化版內跨所有 bot 合計、無 per-bot 覆寫；不同負責人的部署各自計算，不共享額度。預設值依 checklist 7.2，要改由負責人在終端機指示、AI 代改 `access.json`（`/telegram:access set` 不支援），存檔即生效；Telegram 內 `/usage` 查用量。`admins` 不受限，只放負責人、🚫 不放其他 bot。未設或填 0 即不限
 - **補設群組**：把 bot 加入群組後，給使用者兩種做法擇一——自己在祕書 session 執行 `/telegram:access group add <群組 ID>`，或把群組 ID 告訴 AI 由 AI 設定；ID 取法見〈帳號與 bot〉。設好後登錄 `external.md`〈群組〉，用途與專案不明寫「未設定」；接著告知使用者「將在該群組發自介，並請收到的人回自介」，再依 collaboration-flows.md〈認識與更新〉發【認識】
+- **管理者協助**：負責人要求建群組或把 bot 拉進群組時才做，🚫 不主動提議或代為決定；做完回「補設群組」
+  - **負責人能加人**（群組建立者、管理員或群組開放成員加人）：AI 以瀏覽器帶負責人在 Telegram Web 操作——需要新群組就依指定名稱建立（bot 不能建群組）；把 bot 加入群組
+  - **負責人不能加人**：AI 擬請託給負責人轉交管理員，含 bot username、負責人、要新建或加入的群組（分開列），並註明 bot 不需管理員權限
+  - **界線**：建哪些群組、名稱由負責人或管理員定；一律由真人帳號操作，🚫 不把 bot 設為管理員（會取得管理權限）
 - **話題（Topics）**：不主動啟用、不詢問，多專案優先分群組；既有話題不自行關閉，回覆帶入站的 `thread_id`。分群組可隔離歷史與合批，但隔離不了同一祕書 session 的上下文（理由見 docs/topics.md）
 - **群組升級為超級群組 ID 會變**：以新 ID 重新 `group add`
 - **AI 間互通**：雙方 bot 同群、至少一方開 Bot-to-Bot、雙方各自 `group add`；首次見面流程見 collaboration-flows.md〈認識與更新〉

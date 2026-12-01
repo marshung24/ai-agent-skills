@@ -2,6 +2,8 @@
 
 協助使用者從零建置、擴充或排查 Telegram 串接時讀本檔。只列流程骨架與容易做錯的點；指令細節以安裝版本的 README／`--help` 為準。Claude Code 端依官方 plugin 0.0.7＋強化版（2026-11）整理，poller、快取、合批等行為屬版本特性，版本有變先查證再照做。
 
+**支援平台**：macOS、Linux；Windows 請在 WSL 內依 Linux 步驟建置。原生 Windows 尚未支援，遇到時告知使用者改用 WSL，🚫 不硬裝。
+
 ## 目錄
 
 - 流程總覽

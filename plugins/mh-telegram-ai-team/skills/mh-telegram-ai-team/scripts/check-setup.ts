@@ -36,7 +36,8 @@ const { say, finish } = report();
 const tsOf = (name: string) => join(import.meta.dir, name);
 
 // 步驟 5 前置工具：bun 跑 server（本檢查即由 bun 執行）、git 裝強化版
-say("PASS", "5.橋接層", "bun 在 PATH");
+if (Bun.which("bun")) say("PASS", "5.橋接層", "bun 在 PATH");
+else say("FAIL", "5.橋接層", "bun 不在 PATH：claude-im 與 plugin server 都靠 PATH 找 bun，加入 PATH 後重開終端機");
 if (spawnSync("git", ["--version"], { stdio: "ignore", windowsHide: true }).error) say("WARN", "5.橋接層", "git 不在 PATH");
 else say("PASS", "5.橋接層", "git 在 PATH");
 

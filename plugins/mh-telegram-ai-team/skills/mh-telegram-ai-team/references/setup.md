@@ -26,13 +26,13 @@
 
 | # | 項目 | 誰做 | 固定值與完成判準 | 問 | 不成立時 |
 |---|---|---|---|---|---|
-| 1.1 | 現況檢查 | AI | 跑 `check-setup.ts`，並查前提、衝突與缺件（含 session 的瀏覽器工具 Claude in Chrome、Playwright）；已完成項標 ✅，其餘併入 1.2 | 否 | 腳本跑不了 → ⚠️，逐項改人工檢查 |
+| 1.1 | 現況檢查 | AI | 跑 `check-setup.ts`，並查前提、衝突與缺件（含 session 的瀏覽器工具 Claude in Chrome、Playwright）；已完成項標 ✅，其餘併入 1.2 | 否 | 缺 `bun` → 1.2 同意後先補裝（同 5.1）再重跑；其他原因跑不了 → ⚠️，逐項改人工檢查 |
 | 1.2 | 整體授權 | 使用者 | 依「整體授權」說明並取得一次同意 | 是否同意 | 不同意 → 改逐步手動、AI 給指令 |
 | 2.1 | 有無 Telegram 帳號 | 使用者 | 有；token 有效或 Web 已登入即視為有 | 偵測不到才問 | 無 → 引導用手機 app 註冊（Web／Desktop 不能），完成後接 2.2 |
 | 2.2 | 瀏覽器協作 | AI | 依〈瀏覽器協作〉直接試 Chrome、再試 Playwright，缺的依 1.2 補裝；能開 Telegram Web 且使用者看得到、能操作 | 無法確認看得到視窗才問 | 仍不可用 → 之後改逐步手動，視為完成 |
 | 2.3 | 登入 Telegram Web | 使用者 | AI 偵測到已登入；沿用既有登入 | 未登入才請登入 | 手動流程 → ⏭️ 不需登入；驗證碼與密碼只由使用者輸入，QR 不截圖 |
 | 2.4 | username | AI 引導 | 必設；沿用已設者（非暱稱；暱稱選填） | 未設才問要用什麼 | 不設 → 擋 8.2 定版與 12 自介 |
-| 2.5 | user ID | AI | 取自已登入帳號本人（非聊天對象、不從既有名單反推），於 8.2 一併確認 | 否 | 取不到 → 7.2 改走配對 |
+| 2.5 | user ID | AI | 取自已登入帳號本人（非聊天對象、不從既有名單反推），7.2 寫入前請使用者確認 | 否 | 取不到 → 7.2 改走配對 |
 | 3.1 | 有無現成 bot | 使用者 | 沿用已確認的 bot，且 token 沒有其他主機或容器在用 → 跳 3.3 | 偵測不到或無法確認才問 | 無 → 3.2；token 在別處使用 → 停用該處或另建 |
 | 3.2 | 建立 bot | AI | 名稱依〈帳號與 bot〉「bot 命名」推定；bot 已建 | 否（使用者可自行指定） | 被占用 → 換名重試，仍失敗才問 |
 | 3.3 | 隱私模式 | AI | `Disable`（強化版收錄上下文的必要條件）；已在群組者移出再加入；寫 token 後以腳本複核 | 否 | ⚠️ 不擋私訊 |
@@ -40,7 +40,7 @@
 | 3.5 | Bot-to-Bot | AI | 開啟（本 skill 選定值；群組互通至少一方要開） | 否 | 進不了 iframe → 請使用者手動；找不到 → ⚠️ |
 | 4.1 | 祕書目錄 | AI | `~/secretary`（本 skill 選定值），非 git repo；含 `data/backlog/requests/` | 否 | 在 repo 內 → 問替代路徑 |
 | 4.2 | 指令檔與執行期授權 | AI | `AGENTS.md`＝〈祕書目錄〉「指令檔載入規則」（須含 `data/` 宣告）＋assets/agents-policy.md 三段（缺段才寫）；`CLAUDE.md` 一行 `@AGENTS.md`；未知授權寫「未設定」 | 否 | 寫不進 → ⚠️ 並給內容請使用者貼 |
-| 4.3 | 啟動入口 | AI | `claude-im`，依〈祕書目錄〉「啟動」依 shell 選一行；與 mh-discord-ai-team 共用同一份定義 | 已有同名且內容不同才問 | — |
+| 4.3 | 啟動入口 | AI | `claude-im`，依〈祕書目錄〉「啟動」依 shell 選一行；與 mh-discord-ai-team 共用同一份定義 | 已有同名且內容不同才問；改時刪掉舊行（含 alias）再加，🚫 並存 | — |
 | 4.4 | 交接檔 | AI | `HANDOFF.md` 內容依〈祕書目錄〉「交接」，不含 token 與 ID | 否 | — |
 | 5.1 | 前置工具 | AI | `bun` 必要；`git` 供安裝強化版；缺的依 1.2 直接補裝 | 否 | `bun` 裝不了 → 擋 5.2 起；其餘 → ⚠️ 未檢查 |
 | 5.2 | 官方 plugin | AI | 已安裝 | 否 | 失敗 → 擋相依項，依〈排查〉 |
@@ -178,10 +178,10 @@ Telegram 端步驟（BotFather 對話、bot 參數、拉 bot 進群、查 ID）�
 採官方 `telegram@claude-plugins-official`＋[claude-telegram-supercharged](https://github.com/k1p1l0/claude-telegram-supercharged)（以下稱強化版，必裝）：強化版只替換 plugin cache 內的 server，plugin 名稱、`/telegram:*` skill 與 `access.json` 沿用官方；本 skill 依賴其本機歷史（`get_history`／`search_messages`）、MCP-only 鎖與權限轉送。
 
 1. **前置**：裝 `bun` 並確認在 Claude Code 的 PATH 內
-2. **裝 plugin**：`/plugin install telegram@claude-plugins-official`（找不到先加 `anthropics/claude-plugins-official` marketplace）
+2. **裝 plugin**：`claude plugin install telegram@claude-plugins-official`（找不到先 `claude plugin marketplace add anthropics/claude-plugins-official`）
 3. **套強化版**：需 `git`；先下載 `install.sh`，AI 讀後摘要，經〈流程總覽〉「整體授權」同意後執行（原生 Windows 以 Git for Windows 附的 Git Bash 執行 `bash install.sh`，未實測）；它 clone 到 `~/.claude/telegram-supercharged`，覆蓋 cache 最新版本目錄的 `server.ts` 等檔並備份為 `server.ts.official`；接著跑 [scripts/patch-stdin-exit.ts](../scripts/patch-stdin-exit.ts) `--apply`，讓 server 在 session 結束或 `/mcp` 重連時自行結束（強化版只處理 SIGINT／SIGTERM，否則舊 server 成為孤兒佔住鎖，下個 session 收不到訊息）
 4. **關 Mini App**：AI 在 `~/.claude/channels/telegram/.env`（Unix 權限 600）寫入 `TELEGRAM_MINIAPP=off`，關閉強化版預設開啟的 Mini App（Agents Board，可檢視與控制本機所有 session）；🚫 不詢問使用者、不列選項，保留檔內其他設定
-5. **指定單一 session 接收**：全域停用 plugin，只在祕書目錄的 `.claude/settings.json` 的 `enabledPlugins` 併入 `"telegram@claude-plugins-official": true`，其他鍵（如 Discord 的啟用鍵）保留。要執行紀錄時，同一份設定再加 hook（見〈執行紀錄〉）
+5. **指定單一 session 接收**：全域停用 plugin（`claude plugin disable telegram@claude-plugins-official --scope user`），只在祕書目錄的 `.claude/settings.json` 的 `enabledPlugins` 併入 `"telegram@claude-plugins-official": true`，其他鍵（如 Discord 的啟用鍵）保留。要執行紀錄時，同一份設定再加 hook（見〈執行紀錄〉）
 6. **先設定再啟動**：依 checklist 6–9 寫好 token（`.env` 同名鍵以第一筆為準）、`access.json` 與登錄檔，最後以〈祕書目錄〉的 `claude-im` 啟動
 7. **配對（取不到 user ID 才用）**：私訊 bot 取 6 碼 → 終端機 `/telegram:access pair <code>` → `/telegram:access policy allowlist`
 
@@ -190,8 +190,8 @@ Telegram 端步驟（BotFather 對話、bot 參數、拉 bot 進群、查 ID）�
 - **沒帶 `--channels`**：bot 不回應；每次啟動都要帶
 - **全域啟用 plugin**：每個 session 都起 server 搶 poller；一般 session 缺 token 還會寫入 MCP 失敗快取，15 分鐘內同名 server 被略過
 - **方案限制**：channels 為 research preview；Team／Enterprise 預設封鎖，需 Owner 開 `channelsEnabled`／`allowedChannelPlugins`；Bedrock／Vertex 不可用
-- **官方 plugin 更新會蓋掉強化版**：退回官方 server，歷史、MCP-only 鎖等消失而收發看似正常；每次 plugin 更新後重跑強化版安裝與 `patch-stdin-exit.ts --apply`，再重開 session
-- **強化版 supervisor 常駐模式**：寫死 `--dangerously-skip-permissions`，違反 SKILL.md〈不變式〉，🚫 不建議；常駐改用 tmux 等方式跑上述指令（tmux 的非互動 shell 不載入 `claude-im`，要寫完整指令）
+- **官方 plugin 更新會蓋掉強化版**：退回官方 server，歷史、MCP-only 鎖等消失而收發看似正常；每次 plugin 更新後重跑強化版安裝、`patch-stdin-exit.ts --apply` 與 `tune-history.ts --apply`，再重開 session
+- **強化版 supervisor 常駐模式**：寫死 `--dangerously-skip-permissions`，違反 SKILL.md〈不變式〉，🚫 不建議；常駐改用 tmux 等方式跑上述指令（tmux 的非互動 shell 不載入 `claude-im`，改寫完整指令 `bun <skill 目錄>/scripts/launch.ts`，自動切到祕書目錄）
 - **容器環境**：`~/.claude` 與 bun 未持久化，重建後要重裝重設
 
 ## Codex 端
@@ -220,7 +220,7 @@ Telegram 端步驟（BotFather 對話、bot 參數、拉 bot 進群、查 ID）�
 - **`allowFrom` 只放負責人**：強化版會把工具權限確認私訊給 `allowFrom` 每個人，放了別人等於讓他核准
 - **`autoApproveTools` 只放唯讀工具**：清單內工具不經確認
 - **限速用 `limits`**：在 `access.json` 頂層設 `limits`（`messagesPerMinute`／`messagesPerHour`／`tokensPerDay`，可用 `userLimits.<ID>` 逐欄覆寫），超限訊息在進 session 前丟棄，是防 AI 間迴圈的硬防線；同一套強化版內跨所有 bot 合計、無 per-bot 覆寫；不同負責人的部署各自計算，不共享額度。預設值依 checklist 7.2，要改由負責人在終端機指示、AI 代改 `access.json`（`/telegram:access set` 不支援），存檔即生效；Telegram 內 `/usage` 查用量。`admins` 不受限，只放負責人、🚫 不放其他 bot。未設或填 0 即不限
-- **補設群組**：把 bot 加入群組後，給使用者兩種做法擇一——自己在祕書 session 執行 `/telegram:access group add <群組 ID>`，或把群組 ID 告訴 AI 由 AI 設定；ID 取法見〈帳號與 bot〉。設好後登錄 `external.md`〈群組〉，用途與專案不明寫「未設定」；接著告知使用者「將在該群組發自介，並請收到的人回自介」，再依 collaboration-flows.md〈認識與更新〉發【認識】
+- **補設群組**：把 bot 加入群組後，給使用者兩種做法擇一——自己在祕書 session 執行 `/telegram:access group add <群組 ID>`，或把群組 ID 告訴 AI 由 AI 設定；ID 取法見〈帳號與 bot〉。設好後登錄 `external.md`〈群組〉（模版 [assets/registry-external.md](../assets/registry-external.md)），用途與專案不明寫「未設定」；接著告知使用者「將在該群組發自介，並請收到的人回自介」，再依 collaboration-flows.md〈認識與更新〉發【認識】
 - **管理者協助**：負責人要求建群組或把 bot 拉進群組時才做，🚫 不主動提議或代為決定；做完回「補設群組」
   - **負責人能加人**（群組建立者、管理員或群組開放成員加人）：AI 以瀏覽器帶負責人在 Telegram Web 操作——需要新群組就依指定名稱建立（bot 不能建群組）；把 bot 加入群組
   - **負責人不能加人**：AI 擬請託給負責人轉交管理員，含 bot username、負責人、要新建或加入的群組（分開列），並註明 bot 不需管理員權限

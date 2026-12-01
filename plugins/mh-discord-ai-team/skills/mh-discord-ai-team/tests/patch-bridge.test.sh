@@ -3,7 +3,7 @@
 set -u
 HERE=$(cd "$(dirname "$0")" && pwd)
 SRC=$("$HERE/plugin-dir.sh")/server.ts || exit 2
-S=$HERE/../scripts/patch-bridge.sh
+S=$HERE/../scripts/patch-bridge.ts
 W="$(mktemp -d)"; trap 'chmod -R u+w "$W"; rm -rf "$W"' EXIT
 pass=0; fail=0
 ok() { if [ "$2" = "$3" ]; then pass=$((pass+1)); else fail=$((fail+1)); echo "FAIL $1：期望 $2 得到 $3"; fi; }
@@ -17,7 +17,7 @@ H=$W/home; mkdir -p "$H/.claude/plugins" "$W/a" "$W/b"; cp "$SRC" "$W/a/"; cp "$
 cat > "$H/.claude/plugins/installed_plugins.json" <<J
 {"plugins":{"discord@claude-plugins-official":[{"installPath":"$W/a"},{"installPath":"$W/b"},{"installPath":"$W/a"}]}}
 J
-run() { HOME=$H "$S" "$@" >"$W/out" 2>"$W/err"; echo $?; }
+run() { HOME=$H bun "$S" "$@" >"$W/out" 2>"$W/err"; echo $?; }
 ok 15.check未補強 1 "$(run --check)"
 ok 15.check逐檔三行 6 "$(grep -c 未補強 "$W/out")"
 ok 15.apply 0 "$(run --apply)"
@@ -37,14 +37,12 @@ ok 15.file缺路徑 2 "$(run --file)"
 ok 15.檔案不存在 127 "$(run --check --file "$W/none.ts")"
 echo '{"plugins":{}}' > "$H/.claude/plugins/installed_plugins.json"; ok 15.未安裝 127 "$(run --check)"
 rm "$H/.claude/plugins/installed_plugins.json"; ok 15.無清單檔 127 "$(run --check)"
-mkdir "$W/bin"; for t in bash awk dirname cat env; do ln -s "$(command -v $t)" "$W/bin/$t"; done
-PATH=$W/bin HOME=$H "$S" --check >/dev/null 2>&1; ok 15.缺jq 127 $?
 bun build --no-bundle "$W/a/server.ts" >"$W/js" 2>"$W/err"; ok 15.轉譯 0 $?
 
 # ── TC18 狀態分支 ──
 c() { mkdir -p "$W/c/$1"; echo "$W/c/$1/server.ts"; }
-chk() { "$S" --check --file "$1" >/dev/null 2>&1; echo $?; }
-app() { "$S" --apply --file "$1" >/dev/null 2>&1; echo $?; }
+chk() { bun "$S" --check --file "$1" >/dev/null 2>&1; echo $?; }
+app() { bun "$S" --apply --file "$1" >/dev/null 2>&1; echo $?; }
 f=$(c clean); cp "$SRC" "$f"; ok 18.原始 1 "$(chk "$f")"
 f=$(c patched); cp "$W/a/server.ts" "$f"; ok 18.已補強 0 "$(chk "$f")"; ok 18.已補強apply 0 "$(app "$f")"
 bad() { local h; h=$(sum "$2"); ok "18.$1.check" 3 "$(chk "$2")"; ok "18.$1.apply" 3 "$(app "$2")"; ok "18.$1.不動" "$h" "$(sum "$2")"; }
@@ -56,4 +54,6 @@ f=$(c old2); sed 's/patch v1 P/patch v0 P/' "$W/a/server.ts" > "$f"; cp "$SRC" "
 f=$(c old3); sed 's/patch v1 P/patch v0 P/' "$W/a/server.ts" > "$f"; cp "$W/c/gone/server.ts" "$f.bak-mh-discord"; bad 舊版備份不可用 "$f"
 f=$(c order); awk '$0=="  const chat_id = msg.channelId"{next}{print}$0=="  if (permMatch) {"{print "  const chat_id = msg.channelId"}' "$SRC" > "$f"; bad 錨點順序不符 "$f"
 f=$(c ro); cp "$SRC" "$f"; chmod 500 "$(dirname "$f")"; ok 18.唯讀目錄 3 "$(app "$f")"; ok 18.唯讀不動 "$(sum "$SRC")" "$(sum "$f")"; ok 18.無殘留 1 "$(ls -A "$(dirname "$f")" | wc -l | tr -d ' ')"
+f=$(c crlf); sed 's/$/\r/' "$SRC" > "$f"; ok 18.CRLF.check 1 "$(chk "$f")"; ok 18.CRLF.apply 0 "$(app "$f")"; ok 18.CRLF.已補強 0 "$(chk "$f")"
+ok 18.CRLF.保留換行 "$(wc -l < "$f" | tr -d ' ')" "$(grep -c $'\r$' "$f")"
 echo "patch-bridge：通過 ${pass}，失敗 $fail"; [ $fail -eq 0 ]

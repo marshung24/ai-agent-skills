@@ -5,10 +5,10 @@ import { cpSync, mkdirSync, mkdtempSync, symlinkSync, writeFileSync } from 'fs'
 import { tmpdir } from 'os'
 import { join } from 'path'
 const REAL = execFileSync(join(import.meta.dir, 'plugin-dir.sh'), { encoding: 'utf8' }).trim()
-const S = join(import.meta.dir, '../scripts/patch-bridge.sh')
+const S = join(import.meta.dir, '../scripts/patch-bridge.ts')
 async function boot(patched: boolean, port: number) {
   const d = mkdtempSync(join(tmpdir(), 'mhsim-')); cpSync(join(REAL, 'server.ts'), join(d, 'server.ts')); cpSync(join(REAL, 'package.json'), join(d, 'package.json')); symlinkSync(join(REAL, 'node_modules'), join(d, 'node_modules'))
-  if (patched) execFileSync(S, ['--apply', '--file', join(d, 'server.ts')])
+  if (patched) execFileSync(process.execPath, [S, '--apply', '--file', join(d, 'server.ts')])
   const st = join(d, 'state'); mkdirSync(st)
   writeFileSync(join(st, 'access.json'), JSON.stringify({ dmPolicy: 'allowlist', allowFrom: ['9'], groups: { G1: { requireMention: true, allowFrom: [] } }, pending: {}, mentionPatterns: ['\\B@all\\b'] }))
   const p = spawn('bun', ['--preload', join(import.meta.dir, 'sim-preload.ts'), 'server.ts'], { cwd: d, env: { ...process.env, DISCORD_BOT_TOKEN: 'fake', DISCORD_STATE_DIR: st, SIM_PORT: String(port), SIM_REAL: REAL } })

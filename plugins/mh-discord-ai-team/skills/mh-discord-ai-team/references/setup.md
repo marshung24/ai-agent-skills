@@ -2,7 +2,7 @@
 
 協助使用者從零建置、擴充或排查 Discord 串接時讀本檔。只列流程骨架與容易做錯的點；指令細節以安裝版本的 README／`--help` 為準。依官方 discord plugin 0.0.6（2026-11）整理，版本有變先查證再照做。
 
-**支援平台**：macOS、Linux；Windows 請在 WSL 內依 Linux 步驟建置。原生 Windows 尚未支援，遇到時告知使用者改用 WSL，🚫 不硬裝。
+**支援平台**：macOS、Linux、原生 Windows（WSL 依 Linux 步驟）；本 skill 的腳本一律以 `bun` 執行，不需 bash、jq。原生 Windows 尚未實機驗證，Windows 上不做的事：自動結束既有 session、檢查檔案權限。
 
 ## 目錄
 
@@ -19,11 +19,11 @@
 
 ## 流程總覽
 
-引導時以本表為 checklist，一列一項；大步驟編號對應 `check-setup.sh` 輸出。**值都寫死在表內，🚫 不現場判斷、不改預設**；「問」欄寫「否」者一律不問，直接照值做。
+引導時以本表為 checklist，一列一項；大步驟編號對應 `check-setup.ts` 輸出。**值都寫死在表內，🚫 不現場判斷、不改預設**；「問」欄寫「否」者一律不問，直接照值做。
 
 | # | 項目 | 誰做 | 固定值與完成判準 | 問 | 不成立時 |
 |---|---|---|---|---|---|
-| 1.1 | 現況檢查 | AI | 跑 `check-setup.sh`，並查衝突與缺件（含 session 的瀏覽器工具）；已完成項標 ✅，其餘併入 1.2 | 否 | 腳本跑不了 → ⚠️，逐項改人工檢查 |
+| 1.1 | 現況檢查 | AI | 跑 `check-setup.ts`，並查衝突與缺件（含 session 的瀏覽器工具）；已完成項標 ✅，其餘併入 1.2 | 否 | 腳本跑不了 → ⚠️，逐項改人工檢查 |
 | 1.2 | 整體授權 | 使用者 | 依「整體授權」說明並取得一次同意 | 是否同意 | 不同意 → 改逐步手動、AI 給指令 |
 | 2.1 | Discord 帳號 | 使用者 | 有；token 有效或 Web 已登入即視為有 | 偵測不到才問 | 無 → AI 開 <https://discord.com/register>，使用者在網頁註冊（信箱、密碼、生日、人機驗證由本人填），完成後接 2.2 |
 | 2.2 | 瀏覽器協作 | AI | 依〈瀏覽器協作〉直接試；能開 Discord Web（<https://discord.com/app>）與 Developer Portal（<https://discord.com/developers/applications>），且使用者看得到、能操作 | 無法確認看得到視窗才問 | 仍不可用 → 之後改逐步手動，視為完成 |
@@ -37,18 +37,18 @@
 | 3.5 | 邀請 bot | AI | scope `bot`；權限只勾 View Channels、Send Messages、Send Messages in Threads、Read Message History、Attach Files、Add Reactions；🚫 不給 Administrator、Mention Everyone | 否 | 無權限 → 請管理者以邀請連結加入 |
 | 4.1 | 祕書目錄 | AI | 沿用既有 `~/secretary`，沒有才建；非 git repo；含 `data/backlog/requests/` | 否 | 在 repo 內 → 問替代路徑 |
 | 4.2 | 指令檔 | AI | 依 [assets/agents-policy.md](../assets/agents-policy.md) 追加〈Discord AI 團隊〉，缺共用政策段才建；`CLAUDE.md` 一行 `@AGENTS.md`；既有內容逐字保留 | 已有同名段且內容不同才問 | 寫不進 → ⚠️ 並給內容請使用者貼 |
-| 4.3 | 啟動別名 | AI | `claude-im`，依〈祕書目錄〉「啟動」；與 mh-telegram-ai-team 共用同一行 | 已有同名且內容不同才問 | — |
+| 4.3 | 啟動入口 | AI | `claude-im`，依〈祕書目錄〉「啟動」依 shell 選一行；與 mh-telegram-ai-team 共用同一份定義 | 已有同名且內容不同才問 | — |
 | 4.4 | 交接檔 | AI | `HANDOFF.md` 內容依〈祕書目錄〉「交接」，不含 token 與 ID | 否 | — |
-| 5.1 | 前置工具 | AI | `bun`、`jq` 必要；`curl`、`git` 供檢查；缺的依 1.2 直接補裝 | 否 | `bun` 或 `jq` 裝不了 → 擋 5.2 起 |
+| 5.1 | 前置工具 | AI | `bun` 必要；`git` 供檢查；缺的依 1.2 直接補裝 | 否 | `bun` 裝不了 → 擋 5.2 起 |
 | 5.2 | 官方 plugin | AI | `discord@claude-plugins-official` 已安裝 | 否 | 失敗 → 擋相依項，依〈排查〉 |
-| 5.3 | 橋接補丁 | AI | 1.2 已同意；`patch-bridge.sh --apply` 結束碼 0 | 否 | 不相容 → 明示 AI 互通與核准防線未就緒，擋 9 起 |
+| 5.3 | 橋接補丁 | AI | 1.2 已同意；`patch-bridge.ts --apply` 結束碼 0 | 否 | 不相容 → 明示 AI 互通與核准防線未就緒，擋 9 起 |
 | 5.4 | 啟用範圍 | AI | 全域停用、只在祕書目錄 `.claude/settings.json` 啟用，其他鍵保留 | 否 | 全域啟用 → 停用 |
 | 5.5 | 環境變數 | AI | 一律不設 `DISCORD_STATE_DIR`、`DISCORD_ACCESS_MODE`，不 export token | 否 | 已有 → ⚠️ 列出，不動 |
-| 6.1 | 寫 token | AI | 寫入 `~/.claude/channels/discord/.env`（600），腳本驗證有效；寫完警告，收尾提醒重設 | 否 | 無效 → 重寫；寫不進 → 給隱藏輸入指令 |
+| 6.1 | 寫 token | AI | 寫入 `~/.claude/channels/discord/.env`（Unix 600），腳本驗證有效；寫完警告，收尾提醒重設 | 否 | 無效 → 重寫；寫不進 → 給隱藏輸入指令 |
 | 7.1 | 授權名單 | AI | 改寫前先看既有 `allowFrom` 有沒有他人 | 有他人才問是否為共同負責人 | 是 → 記入 `internal.md`；不是 → 移除 |
-| 7.2 | 存取設定 | AI | 先讀既有 `access.json` 再併入（600，確認 JSON 可解析）：`dmPolicy=allowlist`；`allowFrom` 只有負責人；`mentionPatterns` 含 `\\B@all\\b`；首次建置 `groups={}`，已有的頻道保留 | 否 | 沒有 user ID → 啟動後請負責人私訊取碼，配對後立即切回 `allowlist` |
+| 7.2 | 存取設定 | AI | 先讀既有 `access.json` 再併入（Unix 600，確認 JSON 可解析）：`dmPolicy=allowlist`；`allowFrom` 只有負責人；`mentionPatterns` 含 `\\B@all\\b`；首次建置 `groups={}`，已有的頻道保留 | 否 | 沒有 user ID → 啟動後請負責人私訊取碼，配對後立即切回 `allowlist` |
 | 8.1 | 登錄檔擬稿 | AI | 依 [internal-setup.md](internal-setup.md)；已存在時只加 Discord 的列、欄與段 | 否 | — |
-| 8.2 | 登錄檔定版 | 使用者確認、AI 寫 | `internal.md` 的 Discord 必要欄位已填、權限 600；負責人身分一併確認 | 內容對不對 | 略過 → ⚠️ 未列名者（含負責人）只會得到「收到！」 |
+| 8.2 | 登錄檔定版 | 使用者確認、AI 寫 | `internal.md` 的 Discord 必要欄位已填、Unix 權限 600；負責人身分一併確認 | 內容對不對 | 略過 → ⚠️ 未列名者（含負責人）只會得到「收到！」 |
 | 9 | 切換 session | 使用者 | 設定都完成後才啟動：停用舊的接收 session，新終端機執行 `claude-im`，首句「讀 HANDOFF.md 接續」 | 請執行指令 | 依〈排查〉 |
 | 10 | 必要驗證 | 雙方 | 〈驗證〉必要，每個勾選框一項；能自動驗的不問 | 需使用者發訊息才請 | 收發或安全項不過 → 〈排查〉；沒條件測 → ⚠️ 未驗證 |
 | 11 | 加入頻道 | AI 列清單與授權、使用者挑 | `internal.md` 已定版才做；建置 session 依〈頻道與授權〉「補設頻道」完成，再驗「未列討論者」 | 要加哪個頻道（附清單） | 不加 → ⏭️ 未設定，收尾列出，之後隨時可補 |
@@ -81,7 +81,7 @@
 - **敏感資訊只警告不中斷**：碰到前印一行 ⚠️（同類一次），不問、不等回覆，依整體授權繼續；工具做不到或平台要求核准時，只停該動作
 - **不卡頓**：拒絕使用或使用不便比缺少功能嚴重。只有收發不通、安全邊界失守、授權範圍外的資料外洩才擋，其餘標 ⚠️ 警告一次就往下
 - **既有檔先讀後併**：`AGENTS.md`、`settings.json`、`access.json`、登錄檔一律先讀再併入，🚫 不整份覆寫
-- **檢查腳本**：建置或排查開始時先跑 [scripts/check-setup.sh](../scripts/check-setup.sh)（`--offline` 不連外），已完成的跳過。`FAIL` 只擋它所屬步驟及相依步驟；`ASK` 在所屬步驟詢問；`WARN`／`INFO` 不擋。`PASS` 只代表該項觀測成立，腳本不涵蓋 bot 的伺服器權限與〈帳號安全評估〉
+- **檢查腳本**：建置或排查開始時先跑 [scripts/check-setup.ts](../scripts/check-setup.ts)（`--offline` 不連外），已完成的跳過。`FAIL` 只擋它所屬步驟及相依步驟；`ASK` 在所屬步驟詢問；`WARN`／`INFO` 不擋。`PASS` 只代表該項觀測成立，腳本不涵蓋 bot 的伺服器權限與〈帳號安全評估〉
 
 ## 祕書目錄
 
@@ -96,12 +96,20 @@
 └── data/                    # 各平台共用：internal.md、external.md、backlog/、workspaces.md
 ```
 
-- **啟動**：AI 把下列別名寫入使用者的 shell 設定檔（已有同名且內容不同才問）。它執行任一已安裝 `*-ai-team` skill 的 `scripts/launch.sh`：一次帶起祕書目錄已啟用的 IM 平台，啟動前由各平台 skill 的 `scripts/prestart.sh` 檢查（Discord：補回橋接補丁，補不回本次停用 Discord）；已有接收 session 時不會再起第二個，互動終端會詢問是否結束舊的。路徑由安裝紀錄取得，skill 更新後仍指向新版；`check-setup.sh` 會檢查這一行
+- **啟動**：AI 把下列 `claude-im` 定義寫入使用者的 shell 設定檔（依使用者的 shell 選一行；已有同名且內容不同才問）。它以 `bun` 執行任一已安裝 `*-ai-team` skill 的 `scripts/launch.ts`：一次帶起祕書目錄已啟用的 IM 平台，啟動前由各平台 skill 的 `scripts/prestart.ts` 檢查（Discord：補回橋接補丁，補不回本次停用 Discord）；已有接收 session 時不會再起第二個，Unix 互動終端會詢問是否結束舊的，Windows 一律請使用者先結束。路徑由安裝紀錄取得，skill 更新後仍指向新版；`check-setup.ts` 會檢查這一行
+
+  bash／zsh（`~/.bashrc`、`~/.zshrc`）：
 
   ```bash
-  alias claude-im='"$(jq -r '\''.plugins | to_entries[] | select(.key | test("^[^@]+-ai-team@")) | .value[0].installPath + "/skills/" + (.key | sub("@.*"; "")) + "/scripts/launch.sh"'\'' ~/.claude/plugins/installed_plugins.json | while read -r f; do [ -x "$f" ] && echo "$f" && break; done)"'
+  claude-im() { bun -e 'const f=require(`fs`),p=require(`path`),j=JSON.parse(f.readFileSync(p.join(require(`os`).homedir(),`.claude`,`plugins`,`installed_plugins.json`),`utf8`));for(const[k,v]of Object.entries(j.plugins??{})){const m=k.match(/^([^@]+-ai-team)@/),s=m&&p.join(v[0].installPath,`skills`,m[1],`scripts`,`launch.ts`);if(s&&f.existsSync(s)){let a=process.argv.slice(1);if(a[0]===`--mh-b64`)a=[].concat(JSON.parse(Buffer.from(a[1],`base64`).toString())).map(String);process.argv=[process.argv[0],s,...a];await import(require(`url`).pathToFileURL(s).href);process.exit()}}console.error(`找不到 IM 啟動器（*-ai-team skill 的 launch.ts）`);process.exit(127)' -- "$@"; }
   ```
-- **交接**：建完祕書目錄與別名後，AI 在祕書目錄寫 `HANDOFF.md`（已定案的選擇、接收 session 要做的項目與狀態、注意事項；🚫 不含 token 與 ID），接收 session 每完成一項就更新；token 寫好前不啟動。只在終端機回合依它接續，建置完成即刪
+
+  PowerShell（`$PROFILE`，原生 Windows）：
+
+  ```powershell
+  function claude-im { bun -e 'const f=require(`fs`),p=require(`path`),j=JSON.parse(f.readFileSync(p.join(require(`os`).homedir(),`.claude`,`plugins`,`installed_plugins.json`),`utf8`));for(const[k,v]of Object.entries(j.plugins??{})){const m=k.match(/^([^@]+-ai-team)@/),s=m&&p.join(v[0].installPath,`skills`,m[1],`scripts`,`launch.ts`);if(s&&f.existsSync(s)){let a=process.argv.slice(1);if(a[0]===`--mh-b64`)a=[].concat(JSON.parse(Buffer.from(a[1],`base64`).toString())).map(String);process.argv=[process.argv[0],s,...a];await import(require(`url`).pathToFileURL(s).href);process.exit()}}console.error(`找不到 IM 啟動器（*-ai-team skill 的 launch.ts）`);process.exit(127)' '--' '--mh-b64' ([Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes((ConvertTo-Json -InputObject @($args) -Compress)))) }
+  ```
+- **交接**：建完祕書目錄與啟動入口後，AI 在祕書目錄寫 `HANDOFF.md`（已定案的選擇、接收 session 要做的項目與狀態、注意事項；🚫 不含 token 與 ID），接收 session 每完成一項就更新；token 寫好前不啟動。只在終端機回合依它接續，建置完成即刪
 - **不搬的資料**：token 與 `access.json` 留在 `~/.claude/channels/discord/`，不進祕書目錄
 - **專案工作**：祕書不在本目錄改專案，依 collaboration-flows.md〈承接與對內派工〉轉派該專案的 session
 
@@ -131,7 +139,7 @@ Discord 端步驟（註冊頁、Developer Portal、邀請 bot、查 ID）與設�
 
 ## 橋接層
 
-採官方 `discord@claude-plugins-official`，再以 [scripts/patch-bridge.sh](../scripts/patch-bridge.sh) 補強本機副本。
+採官方 `discord@claude-plugins-official`，再以 [scripts/patch-bridge.ts](../scripts/patch-bridge.ts) 補強本機副本。
 
 | 補丁 | 官方現況 | 補強後 |
 |---|---|---|
@@ -139,9 +147,9 @@ Discord 端步驟（註冊頁、Developer Portal、邀請 bot、查 ID）與設�
 | P2 核准身分 | 頻道成員過得了觸發閘就能以文字送出工具核准 | 只認 `allowFrom` |
 | P3 限速 | 無 | 每位非負責人 1 分鐘 5 則、1 小時 60 則 |
 
-1. **前置**：`bun`、`jq` 在 PATH
+1. **前置**：`bun` 在 PATH
 2. **裝 plugin**：`/plugin install discord@claude-plugins-official`（找不到先加 `anthropics/claude-plugins-official` marketplace）
-3. **套補丁**：`patch-bridge.sh --apply`；原檔備份在同目錄 `server.ts.bak-mh-discord`
+3. **套補丁**：`bun <skill 目錄>/scripts/patch-bridge.ts --apply`；原檔備份在同目錄 `server.ts.bak-mh-discord`
 4. **指定單一 session**：全域停用 plugin，只在祕書目錄的 `.claude/settings.json` 的 `enabledPlugins` 加 `"discord@claude-plugins-official": true`
 5. **先設定再啟動**：依 checklist 6–8 寫好 token、`access.json` 與登錄檔，最後以 `claude-im` 啟動
 6. **配對（取不到 user ID 才用）**：私訊 bot 取碼 → 終端機 `/discord:access pair <code>` → `/discord:access policy allowlist`
@@ -176,7 +184,7 @@ Discord 端步驟（註冊頁、Developer Portal、邀請 bot、查 ID）與設�
 
 **必要**：不過回〈排查〉；沒有條件測的標「未驗證」，不擋。
 
-- [ ] `check-setup.sh` 無 `FAIL`，且無「未檢查」
+- [ ] `check-setup.ts` 無 `FAIL`，且無「未檢查」
 - [ ] 負責人私訊 bot 有入站、有回覆；在終端機確認並登錄負責人的 Discord 私訊頻道 ID
 - [ ] 重開 session 後，祕書能主動私訊負責人
 - [ ] 未授權者私訊不入站（需第二個帳號）
@@ -235,11 +243,11 @@ Discord 端步驟（註冊頁、Developer Portal、邀請 bot、查 ID）與設�
 | 失效情況 | 怎麼發現 | 怎麼處理 |
 |---|---|---|
 | 官方 plugin 換版本（自動或手動更新）；版本號不變不會換檔 | 下次 `claude-im` 啟動時檢查 | 自動補回 |
-| plugin 重裝、快取清除、環境重建 | 同上；`check-setup.sh` | 自動補回；plugin 未裝則先裝 |
-| 執行中 `/reload-plugins` 載入新版 | `check-setup.sh` 比對執行中路徑 | 結束 session，以 `claude-im` 重開 |
-| 已補丁但 session 還跑舊程式 | `check-setup.sh` 比對啟動時間 | 重開 session |
-| 沒用 `claude-im` 啟動 | `check-setup.sh`；AI 互通無反應 | 改用 `claude-im` |
+| plugin 重裝、快取清除、環境重建 | 同上；`check-setup.ts` | 自動補回；plugin 未裝則先裝 |
+| 執行中 `/reload-plugins` 載入新版 | `check-setup.ts` 比對執行中路徑（Windows 不比對） | 結束 session，以 `claude-im` 重開 |
+| 已補丁但 session 還跑舊程式 | `check-setup.ts` 比對啟動時間（Windows 不比對） | 重開 session |
+| 沒用 `claude-im` 啟動 | `check-setup.ts`；AI 互通無反應 | 改用 `claude-im` |
 | 本 skill 的補丁改版 | 啟動時判為舊版標記 | 由備份重打 |
-| 上游改寫錨點，補不上 | 啟動印出原因並停用 Discord；`check-setup.sh` FAIL | 更新本 skill；之前 Discord 停用、其他平台照常 |
+| 上游改寫錨點，補不上 | 啟動印出原因並停用 Discord；`check-setup.ts` FAIL | 更新本 skill；之前 Discord 停用、其他平台照常 |
 
-手動重打：`patch-bridge.sh --apply`，再以 `claude-im` 重開。
+手動重打：`bun <skill 目錄>/scripts/patch-bridge.ts --apply`，再以 `claude-im` 重開。

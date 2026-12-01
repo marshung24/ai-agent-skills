@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
 # IM 統一啟動器測試（TC16）：假 claude 印出收到的參數，隔離家目錄，不啟動真的 session
 # 前半以兩個 skill 的真實 prestart 驗整合行為，後半以假 prestart 驗啟動器契約（結束碼、契約版本、選版、重複啟動）
+# 假 ps 一行一個程序：「PID PPID 命令列」，對應 im-lib.ts 的 listProcs
 set -u
 HERE=$(cd "$(dirname "$0")" && pwd)
 SRC=$("$HERE/plugin-dir.sh")/server.ts || exit 2
 REPO=$(cd "$HERE/../../../../.." && pwd)
-S=$HERE/../scripts/launch.sh
+S=$HERE/../scripts/launch.ts
 W="$(mktemp -d)"; trap 'rm -rf "$W"' EXIT; pass=0; fail=0
 ok() { if [ "$2" = "$3" ]; then pass=$((pass+1)); else fail=$((fail+1)); printf 'FAIL %s\n  期望 %s\n  得到 %s\n' "$1" "$2" "$3"; fi; }
 H=$W/home; SEC=$H/secretary; mkdir -p "$H/.claude/plugins" "$SEC/.claude" "$W/p" "$W/tg" "$W/bin"
@@ -19,7 +20,7 @@ REAL="\"mh-telegram-ai-team@x\":[{\"installPath\":\"$REPO/plugins/mh-telegram-ai
 OFFI="\"discord@claude-plugins-official\":[{\"installPath\":\"$W/p\"}],\"telegram@claude-plugins-official\":[{\"installPath\":\"$W/tg\"}]"
 inst() { local IFS=,; echo "{\"plugins\":{$*}}" > "$H/.claude/plugins/installed_plugins.json"; }
 set_on() { echo "{\"enabledPlugins\":{\"telegram@claude-plugins-official\":$1,\"discord@claude-plugins-official\":$2},\"hooks\":{}}" > "$SEC/.claude/settings.json"; }
-run() { PATH=$W/bin:$PATH HOME=$H "$S" "$@" >"$W/out" 2>"$W/err" </dev/null; rc=$?; args="$(tr '\n' ' ' <"$W/out")"; }
+run() { PATH=$W/bin:$PATH HOME=$H bun "$S" "$@" >"$W/out" 2>"$W/err" </dev/null; rc=$?; args="$(tr '\n' ' ' <"$W/out")"; }
 good() { cp "$SRC" "$W/p/server.ts"; }; bad() { sed 's/if (msg.author.bot) return/X/' "$SRC" > "$W/p/server.ts"; }
 
 # ── 真實 prestart ──
@@ -67,11 +68,11 @@ ok stdin補丁.補回 1 "$(grep -c 'mh-telegram-ai-team:patch stdin-exit v1' "$T
 rm -rf "$H/.claude/plugins/cache/claude-plugins-official/telegram"
 
 # 鎖檔持有者（Telegram prestart 直接執行，用真的 ps）：持有者仍有父程序 → 回 20、stdout 印所屬 claude 的 PID
-TP=$REPO/plugins/mh-telegram-ai-team/skills/mh-telegram-ai-team/scripts/prestart.sh; LK=$H/.claude/channels/telegram/data; mkdir -p "$LK" "$W/fake"
+TP=$REPO/plugins/mh-telegram-ai-team/skills/mh-telegram-ai-team/scripts/prestart.ts; LK=$H/.claude/channels/telegram/data; mkdir -p "$LK" "$W/fake"
 printf '#!/usr/bin/env bash\n(exec -a "bun server.ts" sleep 300) &\necho $! > "%s/srv.pid"\nwait\n' "$W" > "$W/fake/claude"; chmod +x "$W/fake/claude"
 "$W/fake/claude" >/dev/null 2>&1 & FC=$!; for _ in 1 2 3 4 5 6 7 8 9 10; do [ -s "$W/srv.pid" ] && break; sleep 0.1; done; SP=$(cat "$W/srv.pid")
 SS=; trap 'kill $P1 $P2 $P3 $SP $FC $SS 2>/dev/null; rm -rf "$W"' EXIT
-pre() { HOME=$H "$TP" "$SEC" >"$W/pout" 2>"$W/perr"; prc=$?; }
+pre() { HOME=$H bun "$TP" "$SEC" >"$W/pout" 2>"$W/perr"; prc=$?; }
 echo "$SP" > "$LK/telegram.lock"; pre; ok 鎖檔.持有者在 "20:$FC" "$prc:$(cat "$W/pout")"; ok 鎖檔.有說明 1 "$(grep -c "PID $FC 的 session" "$W/perr")"
 echo "$FC" > "$LK/telegram.lock"; pre; ok 鎖檔.持有者不是server "0:" "$prc:$(cat "$W/pout")"
 kill "$SP" "$FC" 2>/dev/null; sleep 0.2; echo "$SP" > "$LK/telegram.lock"; pre; ok 鎖檔.持有者已結束 "0:" "$prc:$(cat "$W/pout")"
@@ -82,23 +83,28 @@ rm -rf "$LK"
 # stub <目錄> <plugin key> — 假 skill：--describe 依 STUB_CONTRACT，執行時印 STUB_OUT、回 STUB_RC
 stub() {
   mkdir -p "$1/skills/$(basename "$1")/scripts"
-  printf '#!/usr/bin/env bash\n[ "$1" = --describe ] && { printf "plugin=%%s\\ncontract=%%s\\n" "%s" "${STUB_CONTRACT:-1}"; exit 0; }\n[ -n "${STUB_OUT:-}" ] && echo "$STUB_OUT"\nexit ${STUB_RC:-0}\n' "$2" > "$1/skills/$(basename "$1")/scripts/prestart.sh"
-  chmod +x "$1/skills/$(basename "$1")/scripts/prestart.sh"
+  cat > "$1/skills/$(basename "$1")/scripts/prestart.ts" <<TS
+const e = process.env
+if (process.argv[2] === "--describe") { console.log("plugin=$2\\ncontract=" + (e.STUB_CONTRACT ?? "2")); process.exit(0) }
+if (e.STUB_OUT) console.log(e.STUB_OUT)
+process.exit(Number(e.STUB_RC ?? 0))
+TS
 }
 stub "$W/a-ai-team" telegram@claude-plugins-official; stub "$W/b-ai-team" discord@claude-plugins-official
 inst "\"a-ai-team@x\":[{\"installPath\":\"$W/a-ai-team\"}]" "\"b-ai-team@x\":[{\"installPath\":\"$W/b-ai-team\"}]"; set_on true true
 run; ok 假.皆0 "PWD=$SEC --channels $TGC $DCC " "$args"
 STUB_RC=10 run; ok 假.10皆停用 '--settings {"enabledPlugins":{"telegram@claude-plugins-official":false,"discord@claude-plugins-official":false}}' "$(sed -n '2,3p' "$W/out" | tr '\n' ' ' | sed 's/ $//')"
 STUB_RC=99 run; ok 假.異常視同停用 2 "$(grep -c 'prestart 異常（結束碼 99）' "$W/err")"
-STUB_CONTRACT=2 run; ok 假.契約不符只警告 2 "$(grep -c '契約版本與啟動器不符' "$W/err")"; ok 假.契約不符照常帶起 "PWD=$SEC --channels $TGC $DCC " "$args"
-STUB_CONTRACT=2 STUB_RC=10 run; ok 假.契約不符帶不起才停用 0 "$(grep -c -- --channels "$W/out")"
+STUB_CONTRACT=1 run; ok 假.契約不符只警告 2 "$(grep -c '契約版本與啟動器不符' "$W/err")"; ok 假.契約不符照常帶起 "PWD=$SEC --channels $TGC $DCC " "$args"
+STUB_CONTRACT=1 STUB_RC=10 run; ok 假.契約不符帶不起才停用 0 "$(grep -c -- --channels "$W/out")"
 STUB_RC=20 STUB_OUT=4321 run; ok 假.20拒絕 "3:" "$rc:$args"; ok 假.20印PID 1 "$(grep -c 'kill 4321' "$W/err")"
-printf '#!/usr/bin/env bash\necho "555 /usr/bin/claude --channels %s"\n' "$DCC" > "$W/bin/ps"; chmod +x "$W/bin/ps"
+printf '#!/usr/bin/env bash\necho "555 1 /usr/bin/claude --channels %s"\n' "$DCC" > "$W/bin/ps"; chmod +x "$W/bin/ps"
 run; ok 既有session拒絕 "3:" "$rc:$args"; ok 既有session.印PID 1 "$(grep -c 'kill 555' "$W/err")"
 set_on true false; run; ok 既有session不同平台不擋 "PWD=$SEC --channels $TGC " "$args"
 noproc; set_on true true
 # 選版：另一份啟動器版本較高就由它接手；已接手者不再轉交
-mkdir -p "$W/c-ai-team/skills/c-ai-team/scripts"; sed 's/^LAUNCHER_VERSION=1$/LAUNCHER_VERSION=9/; s/^set -uo pipefail$/set -uo pipefail; echo HANDOFF >\&2/' "$S" > "$W/c-ai-team/skills/c-ai-team/scripts/launch.sh"; chmod +x "$W/c-ai-team/skills/c-ai-team/scripts/launch.sh"
+CS=$W/c-ai-team/skills/c-ai-team/scripts; mkdir -p "$CS"; cp "$HERE/../scripts/im-lib.ts" "$CS/"
+sed 's/^const LAUNCHER_VERSION = 2;$/const LAUNCHER_VERSION = 9; console.error("HANDOFF");/' "$HERE/../scripts/launch.ts" > "$CS/launch.ts"
 inst "\"a-ai-team@x\":[{\"installPath\":\"$W/a-ai-team\"}]" "\"c-ai-team@x\":[{\"installPath\":\"$W/c-ai-team\"}]"; set_on true false
 run; ok 選版.較高者接手 "1:PWD=$SEC --channels $TGC " "$(grep -c HANDOFF "$W/err"):$args"
 MH_IM_LAUNCHER_HANDOFF=1 run; ok 選版.已接手不轉交 0 "$(grep -c HANDOFF "$W/err")"
@@ -119,16 +125,20 @@ while True:
 sys.stdout.write(out.decode("utf-8", "replace")); sys.exit(os.waitstatus_to_exitcode(os.waitpid(pid, 0)[1]))
 PY
   inst "\"a-ai-team@x\":[{\"installPath\":\"$W/a-ai-team\"}]" "\"b-ai-team@x\":[{\"installPath\":\"$W/b-ai-team\"}]"; set_on true true
-  sess() { (exec -a claude-session sleep 300) >/dev/null 2>&1 & SS=$!; printf '#!/usr/bin/env bash\necho "%s /usr/bin/claude --channels %s"\n' "$SS" "$DCC" > "$W/bin/ps"; }
-  ask() { PATH=$W/bin:$PATH HOME=$H python3 -I "$W/drive_pty.py" "$1" "$S" > "$W/tout" 2>&1; trc=$?; }
+  sess() { (exec -a claude-session sleep 300) >/dev/null 2>&1 & SS=$!; printf '#!/usr/bin/env bash\necho "%s 1 /usr/bin/claude --channels %s"\n' "$SS" "$DCC" > "$W/bin/ps"; }
+  ask() { PATH=$W/bin:$PATH HOME=$H python3 -I "$W/drive_pty.py" "$1" bun "$S" > "$W/tout" 2>&1; trc=$?; }
   sess; ask n; ok 互動.n不結束 "3:y" "$trc:$(alive $SS)"; ok 互動.有詢問 1 "$(grep -c "PID $SS" "$W/tout")"
   ask ""; ok 互動.預設不結束 "3:y" "$trc:$(alive $SS)"; kill "$SS"
   sess; ask y; sleep 0.2; ok 互動.y結束後啟動 "7:n" "$trc:$(alive $SS)"; ok 互動.y帶起 "$TGC $DCC" "$(tr -d '\r' <"$W/tout" | grep -A2 -x -- --channels | tail -2 | tr '\n' ' ' | sed 's/ $//')"
-  (trap '' TERM; exec -a claude-stubborn sleep 300) >/dev/null 2>&1 & SS=$!; printf '#!/usr/bin/env bash\necho "%s /usr/bin/claude --channels %s"\n' "$SS" "$DCC" > "$W/bin/ps"
+  (trap '' TERM; exec -a claude-stubborn sleep 300) >/dev/null 2>&1 & SS=$!; printf '#!/usr/bin/env bash\necho "%s 1 /usr/bin/claude --channels %s"\n' "$SS" "$DCC" > "$W/bin/ps"
   ask y; ok 互動.不退出就停手 "3:y" "$trc:$(alive $SS)"; ok 互動.不退出有說明 1 "$(grep -c '10 秒內未結束' "$W/tout")"; kill -9 "$SS" 2>/dev/null
   noproc
 else
   echo "略過互動詢問測試：缺 python3"
 fi
-mkdir "$W/nb"; for t in bash dirname env; do ln -s "$(command -v $t)" "$W/nb/$t"; done; PATH=$W/nb HOME=$H "$S" >/dev/null 2>&1; ok 缺claude 127 $?
+mkdir "$W/nb"; for t in bash dirname env bun; do ln -s "$(command -v $t)" "$W/nb/$t"; done; PATH=$W/nb HOME=$H "$W/nb/bun" "$S" >/dev/null 2>&1; ok 缺claude 127 $?
+# 兩份啟動器與共用函式須逐字相同（各 skill 獨立安裝，靠此維持單一內容）
+for f in launch.ts im-lib.ts; do
+  cmp -s "$REPO/plugins/mh-telegram-ai-team/skills/mh-telegram-ai-team/scripts/$f" "$HERE/../scripts/$f"; ok "一致.$f" 0 $?
+done
 echo "launch：通過 ${pass}，失敗 $fail"; [ $fail -eq 0 ]

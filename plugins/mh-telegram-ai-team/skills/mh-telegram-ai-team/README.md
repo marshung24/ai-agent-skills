@@ -28,6 +28,22 @@
 
 協作與發送限已啟用串接的 session。bot 設定、授權與 token 的異動只在終端機處理，不依 Telegram 訊息執行。
 
+## 腳本
+
+`scripts/` 下皆以 `bun <檔案絕對路徑>` 執行（Bash 與 PowerShell 寫法相同）；參數與結束碼以各檔 `-h` 為準。
+
+| 腳本 | 誰呼叫 | 用途 | 詳見 |
+|---|---|---|---|
+| `launch.ts` | `claude-im` | 統一啟動器：依祕書目錄已啟用的平台跑各平台 prestart，再帶起 claude；與 mh-discord-ai-team 共用、內容相同 | setup.md〈祕書目錄〉「啟動」 |
+| `prestart.ts` | 啟動器 | Telegram 啟動前檢查：補回 stdin 補丁、找出仍佔用 Telegram 的 session；Unix 另結束孤兒 server | setup.md〈排查〉 |
+| `check-setup.ts` | AI 建置／排查時 | 唯讀檢查各建置步驟現況 | setup.md〈流程總覽〉「檢查腳本」 |
+| `patch-stdin-exit.ts` | prestart、AI 建置時 | 補強強化版 server：MCP 連線關閉時自行結束，不留孤兒 | setup.md〈Claude Code 端〉 |
+| `tune-history.ts` | AI 建置時 | 放寬強化版訊息歷史保存上限 | setup.md〈執行紀錄〉「調整保存上限」 |
+| `quota.ts` | AI 被問額度時、`log-run.ts` | 查 Claude／Codex 訂閱額度剩餘百分比 | setup.md〈執行紀錄〉「即時查額度」 |
+| `log-run.ts` | Stop hook | 每處理完一則 Telegram 入站追加一列執行紀錄 | setup.md〈執行紀錄〉 |
+| `clear-history.ts` | 負責人在終端機要求時 | 清除本機訊息歷史，先預覽、加 `--yes` 才刪 | setup.md〈執行紀錄〉「清除訊息歷史」 |
+| `im-lib.ts` | 以上腳本 | 共用函式與程序操作（Unix／Windows 分流）；與 mh-discord-ai-team 共用、內容相同 | — |
+
 ## 維護文件
 
 - 要改需求、評估架構或選型、想知道規則為什麼存在 → [docs/design.md](docs/design.md)

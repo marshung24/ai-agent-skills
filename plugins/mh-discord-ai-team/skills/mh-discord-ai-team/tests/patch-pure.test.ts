@@ -5,9 +5,9 @@ import { cpSync, mkdtempSync, readFileSync } from 'fs'
 import { tmpdir } from 'os'
 import { join } from 'path'
 const SRC = join(execFileSync(join(import.meta.dir, 'plugin-dir.sh'), { encoding: 'utf8' }).trim(), 'server.ts')
-const S = join(import.meta.dir, '../scripts/patch-bridge.sh')
+const S = join(import.meta.dir, '../scripts/patch-bridge.ts')
 const f = join(mkdtempSync(join(tmpdir(), 'mh-')), 'server.ts'); cpSync(SRC, f)
-execFileSync(S, ['--apply', '--file', f])
+execFileSync(process.execPath, [S, '--apply', '--file', f])
 const t = readFileSync(f, 'utf8')
 const pure = t.slice(t.indexOf('// mh-discord-ai-team:pure begin'), t.indexOf('// mh-discord-ai-team:pure end'))
 const js = new Bun.Transpiler({ loader: 'ts' }).transformSync(pure)

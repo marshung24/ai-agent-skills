@@ -31,7 +31,7 @@
 | Codex 方案 | Plus、Business、Pro、Enterprise 等付費方案 | Free／Go 未列 |
 
 - **用量歸屬**：bot 處理的所有請求計入執行 bot 那個帳號的訂閱額度（Claude 與 Codex 都有 5 小時與每週上限），超過改用 credits、API 計費或升級；群組人數越多越快用完
-- **即時額度**：查法見 setup.md〈執行紀錄〉的 `quota.sh`
+- **即時額度**：查法見 setup.md〈執行紀錄〉的 `quota.ts`
 
 ## Telegram 平台限制
 
@@ -136,11 +136,11 @@
 | 項目 | 行為 |
 |---|---|
 | 儲存 | `~/.claude/channels/telegram/data/messages.db`（SQLite），重啟保留 |
-| 工具 | `get_history` 依時間往回翻（預設 50、上限 200 則，`before` 帶 unix 時間分頁）；`search_messages` 子字串比對（預設 20、上限 100 則），非 FTS，中文不需分詞；`clear_history` 清單一聊天室，加 `restart_context` 另重啟 session；只刪本機紀錄，`clear-history.sh` 為終端機版 |
+| 工具 | `get_history` 依時間往回翻（預設 50、上限 200 則，`before` 帶 unix 時間分頁）；`search_messages` 子字串比對（預設 20、上限 100 則），非 FTS，中文不需分詞；`clear_history` 清單一聊天室，加 `restart_context` 另重啟 session；只刪本機紀錄，`clear-history.ts` 為終端機版 |
 | 自動附帶 | 每則入站通知附 `[Recent history — last N messages]`：該聊天室最近 5 則、依時間排序，每則截 300 字，bot 自己的發言標 `[BOT]` |
-| 跨 `/clear` 記憶 | `save_memory` 把摘要追加到 `data/memory.md`，啟動時載入 MCP 指示；超過 1 萬字時較舊的一半壓縮；`clear_history` 與 `clear-history.sh` 都不清此檔 |
+| 跨 `/clear` 記憶 | `save_memory` 把摘要追加到 `data/memory.md`，啟動時載入 MCP 指示；超過 1 萬字時較舊的一半壓縮；`clear_history` 與 `clear-history.ts` 都不清此檔 |
 | 收錄範圍 | 所有入站訊息在 gate 檢查前寫入，含群組內沒 @ 的訊息；bot 自己的 `reply` 送出後也寫入；語音預設先轉寫再存（`autoTranscribe`，需轉寫服務，可能額外耗 API 費用或本機 CPU） |
-| 保存期限 | 清理策略、非即時上限：每寫入 100 筆清一次，刪 14 天前與每聊天室 500 則以外者；資料庫超過 50MB 時每聊天室縮到 200 則，不保證降回 50MB；寫死於程式，改用 `scripts/tune-history.sh` 放寬（見 setup.md〈執行紀錄〉「調整保存上限」） |
+| 保存期限 | 清理策略、非即時上限：每寫入 100 筆清一次，刪 14 天前與每聊天室 500 則以外者；資料庫超過 50MB 時每聊天室縮到 200 則，不保證降回 50MB；寫死於程式，改用 `scripts/tune-history.ts` 放寬（見 setup.md〈執行紀錄〉「調整保存上限」） |
 | 收不到 | session 關閉期間只能靠 Telegram 24 小時 update 回補；加入群組前的訊息；隱私模式未關時沒 @ 的群組訊息 |
 
 已知缺陷：

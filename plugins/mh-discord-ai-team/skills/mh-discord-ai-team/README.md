@@ -5,7 +5,7 @@
 用 Discord 建立 AI 協作團隊：協助建置 bot 與 Claude Code 串接，並提供協作規範、通訊流程與訊息模版。
 
 - 只支援 Claude Code；可與 mh-telegram-ai-team 裝在同一個祕書目錄、一次啟動，共用登錄資料
-- **會改寫官方 `discord` plugin 的本機副本**：官方版丟棄所有 bot 訊息，AI 之間無法互通，所以用 `scripts/patch-bridge.sh` 補三處（放行其他 bot、核准身分、限速）；改前備份，不相容時不動原檔、本次停用 Discord
+- **會改寫官方 `discord` plugin 的本機副本**：官方版丟棄所有 bot 訊息，AI 之間無法互通，所以用 `scripts/patch-bridge.ts` 補三處（放行其他 bot、核准身分、限速）；改前備份，不相容時不動原檔、本次停用 Discord
 - **尚未以真實 bot 實測**：橋接行為依官方 plugin 0.0.6 原始碼與文件整理，補丁以離線測試驗證
 
 ## 安裝
@@ -26,6 +26,20 @@
 3. **發送**：在終端機要求，例如「在 Discord 頻道重發自介」
 
 bot 設定、授權、token 與橋接補丁的異動只在終端機處理，不依 Discord 訊息執行。
+
+## 腳本
+
+`scripts/` 下皆以 `bun <檔案絕對路徑>` 執行（Bash 與 PowerShell 寫法相同）；參數與結束碼以各檔 `-h` 為準。
+
+| 腳本 | 誰呼叫 | 用途 | 詳見 |
+|---|---|---|---|
+| `launch.ts` | `claude-im` | 統一啟動器：依祕書目錄已啟用的平台跑各平台 prestart，再帶起 claude；與 mh-telegram-ai-team 共用、內容相同 | setup.md〈祕書目錄〉「啟動」 |
+| `prestart.ts` | 啟動器 | Discord 啟動前檢查：補回橋接補丁，補不回本次停用 Discord | setup.md〈排查〉「橋接補丁失效」 |
+| `check-setup.ts` | AI 建置／排查時 | 唯讀檢查各建置步驟現況 | setup.md〈流程總覽〉「檢查腳本」 |
+| `patch-bridge.ts` | prestart、AI 建置時、手動重打 | 補強官方 server：放行其他 bot、核准身分、限速 | setup.md〈橋接層〉 |
+| `im-lib.ts` | 以上腳本 | 共用函式與程序操作（Unix／Windows 分流）；與 mh-telegram-ai-team 共用、內容相同 | — |
+
+開發期的離線測試見 [tests/README.md](tests/README.md)，執行期不載入。
 
 ## 維護文件
 

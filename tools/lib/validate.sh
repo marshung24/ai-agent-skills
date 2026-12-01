@@ -50,14 +50,17 @@ do_validate() {
     printf '  ✗ 這些 skill 沒有 marketplace entry，使用者裝不到：%s\n' "${missing% }" >&2; FAILED=1
   fi
 
-  # IM 統一啟動器：每個 *-ai-team skill 各帶一份，版本號相同而內容不同時，接手的那份行為不可預期
-  local first="" f diff_launch=""
-  for f in "$REPO_ROOT"/plugins/*-ai-team/skills/*-ai-team/scripts/launch.sh; do
-    [ -f "$f" ] || continue
-    if [ -z "$first" ]; then first="$f"; else cmp -s "$first" "$f" || diff_launch+="${f#"$REPO_ROOT"/} "; fi
+  # IM 統一啟動器與共用函式：每個 *-ai-team skill 各帶一份，版本號相同而內容不同時，接手的那份行為不可預期
+  local first="" f n diff_launch=""
+  for n in launch.ts im-lib.ts; do
+    first=""
+    for f in "$REPO_ROOT"/plugins/*-ai-team/skills/*-ai-team/scripts/"$n"; do
+      [ -f "$f" ] || continue
+      if [ -z "$first" ]; then first="$f"; else cmp -s "$first" "$f" || diff_launch+="${f#"$REPO_ROOT"/} "; fi
+    done
   done
   if [ -n "$diff_launch" ]; then
-    printf '  ✗ IM 啟動器與 %s 不一致：%s\n' "${first#"$REPO_ROOT"/}" "${diff_launch% }" >&2; FAILED=1
+    printf '  ✗ IM 啟動器或共用函式各份不一致：%s\n' "${diff_launch% }" >&2; FAILED=1
   elif [ -n "$first" ]; then
     printf '  ✔ IM 啟動器各份內容一致\n'
   fi

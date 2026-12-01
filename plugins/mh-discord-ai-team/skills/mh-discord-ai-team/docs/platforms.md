@@ -46,7 +46,7 @@
 
 ## 橋接補丁
 
-`scripts/patch-bridge.sh` 以整行原文為錨點改寫，各錨點須恰一處且順序符合才動；先寫暫存檔、確認三處都在才替換。標記為 `mh-discord-ai-team:patch v<版> P<n>`，判定純函式放在 `pure begin`／`pure end` 之間，可單獨抽出測試。
+`scripts/patch-bridge.ts` 以整行原文為錨點改寫，各錨點須恰一處且順序符合才動；先寫暫存檔、確認三處都在才替換。標記為 `mh-discord-ai-team:patch v<版> P<n>`，判定純函式放在 `pure begin`／`pure end` 之間，可單獨抽出測試。
 
 | 補丁 | 位置 | 內容 |
 |---|---|---|
@@ -80,7 +80,7 @@
 | 以假連線驅動原版 server | 丟棄所有 bot 訊息；非負責人回覆 bot `yes <碼>` 會送出核准事件 |
 | 以假連線驅動補強版 server | 其他 bot 只有本文 @ 與觸發字入站；非負責人核准不成立；限速依 60 秒 5 則、3600 秒 60 則 |
 | `--settings` 停用 plugin | 有效；重複的 `--settings` 以最後一個為準 |
-| bash 3.2＋busybox | 三支腳本可跑，補強結果相同 |
+| 腳本以 bun 執行（2026-12-01） | Linux 離線測試全過；原生 Windows、macOS 未實測 |
 
 ## 來源
 

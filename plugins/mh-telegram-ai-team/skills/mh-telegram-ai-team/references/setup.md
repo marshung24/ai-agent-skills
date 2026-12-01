@@ -2,7 +2,7 @@
 
 協助使用者從零建置、擴充或排查 Telegram 串接時讀本檔。只列流程骨架與容易做錯的點；指令細節以安裝版本的 README／`--help` 為準。Claude Code 端依官方 plugin 0.0.7＋強化版（2026-11）整理，poller、快取、合批等行為屬版本特性，版本有變先查證再照做。
 
-**支援平台**：macOS、Linux；Windows 請在 WSL 內依 Linux 步驟建置。原生 Windows 尚未支援，遇到時告知使用者改用 WSL，🚫 不硬裝。
+**支援平台**：macOS、Linux、原生 Windows（WSL 依 Linux 步驟）；本 skill 的腳本一律以 `bun` 執行，不需 bash、jq。原生 Windows 尚未實機驗證，Windows 上不做的事：自動結束既有 session 與孤兒 server、檢查檔案權限。
 
 ## 目錄
 
@@ -22,11 +22,11 @@
 
 ## 流程總覽
 
-引導時以本表為 checklist，一列一項；大步驟編號對應 `check-setup.sh` 輸出。**值都寫死在表內，🚫 不現場判斷、不改預設**；「問」欄寫「否」者一律不問，直接照值做。
+引導時以本表為 checklist，一列一項；大步驟編號對應 `check-setup.ts` 輸出。**值都寫死在表內，🚫 不現場判斷、不改預設**；「問」欄寫「否」者一律不問，直接照值做。
 
 | # | 項目 | 誰做 | 固定值與完成判準 | 問 | 不成立時 |
 |---|---|---|---|---|---|
-| 1.1 | 現況檢查 | AI | 跑 `check-setup.sh`，並查前提、衝突與缺件（含 session 的瀏覽器工具 Claude in Chrome、Playwright）；已完成項標 ✅，其餘併入 1.2 | 否 | 腳本跑不了 → ⚠️，逐項改人工檢查 |
+| 1.1 | 現況檢查 | AI | 跑 `check-setup.ts`，並查前提、衝突與缺件（含 session 的瀏覽器工具 Claude in Chrome、Playwright）；已完成項標 ✅，其餘併入 1.2 | 否 | 腳本跑不了 → ⚠️，逐項改人工檢查 |
 | 1.2 | 整體授權 | 使用者 | 依「整體授權」說明並取得一次同意 | 是否同意 | 不同意 → 改逐步手動、AI 給指令 |
 | 2.1 | 有無 Telegram 帳號 | 使用者 | 有；token 有效或 Web 已登入即視為有 | 偵測不到才問 | 無 → 引導用手機 app 註冊（Web／Desktop 不能），完成後接 2.2 |
 | 2.2 | 瀏覽器協作 | AI | 依〈瀏覽器協作〉直接試 Chrome、再試 Playwright，缺的依 1.2 補裝；能開 Telegram Web 且使用者看得到、能操作 | 無法確認看得到視窗才問 | 仍不可用 → 之後改逐步手動，視為完成 |
@@ -40,20 +40,20 @@
 | 3.5 | Bot-to-Bot | AI | 開啟（本 skill 選定值；群組互通至少一方要開） | 否 | 進不了 iframe → 請使用者手動；找不到 → ⚠️ |
 | 4.1 | 祕書目錄 | AI | `~/secretary`（本 skill 選定值），非 git repo；含 `data/backlog/requests/` | 否 | 在 repo 內 → 問替代路徑 |
 | 4.2 | 指令檔與執行期授權 | AI | `AGENTS.md`＝〈祕書目錄〉「指令檔載入規則」（須含 `data/` 宣告）＋assets/agents-policy.md 三段；`CLAUDE.md` 一行 `@AGENTS.md`；未知授權寫「未設定」 | 否 | 寫不進 → ⚠️ 並給內容請使用者貼 |
-| 4.3 | 啟動別名 | AI | `claude-im`，依〈祕書目錄〉「啟動」；與 mh-discord-ai-team 共用同一行 | 已有同名且內容不同才問 | — |
+| 4.3 | 啟動入口 | AI | `claude-im`，依〈祕書目錄〉「啟動」依 shell 選一行；與 mh-discord-ai-team 共用同一份定義 | 已有同名且內容不同才問 | — |
 | 4.4 | 交接檔 | AI | `HANDOFF.md` 內容依〈祕書目錄〉「交接」，不含 token 與 ID | 否 | — |
-| 5.1 | 前置工具 | AI | `bun` 必要；`git`、`jq`、`curl` 供安裝與檢查；缺的依 1.2 直接補裝 | 否 | `bun` 裝不了 → 擋 5.2 起；其餘 → ⚠️ 未檢查 |
+| 5.1 | 前置工具 | AI | `bun` 必要；`git` 供安裝強化版；缺的依 1.2 直接補裝 | 否 | `bun` 裝不了 → 擋 5.2 起；其餘 → ⚠️ 未檢查 |
 | 5.2 | 官方 plugin | AI | 已安裝 | 否 | 失敗 → 擋相依項，依〈排查〉 |
 | 5.3 | 強化版 | AI | 1.2 已同意，已套用 | 否 | 失敗或不同意 → 明示本 skill 必要能力未就緒，擋相依項 |
 | 5.4 | Mini App | AI | `.env` 有 `TELEGRAM_MINIAPP=off`，保留其他設定 | 否 | ⚠️ |
 | 5.5 | 啟用範圍 | AI | 全域停用、只在祕書目錄啟用；單一接收 session | 否 | 全域啟用 → 停用 |
 | 5.6 | 選用功能與環境變數 | AI | 一律不設：`TELEGRAM_ACCESS_MODE`、`TELEGRAM_EXTRA_BOT_TOKENS`、`TELEGRAM_WEBHOOK`、`TELEGRAPH_ENABLED`、`TELEGRAM_STATE_DIR`、語音 API 金鑰；不裝轉錄工具、不用 supervisor 與常駐模式、不建 `commands.json` 與排程；其餘鍵沿用強化版預設 | 否 | 已有 → ⚠️ 列出，不動 |
-| 6.1 | 寫 token | AI | 寫入 `.env`（600），腳本驗證有效；不 export；寫完警告，收尾提醒 `/revoke` 換新並更新 `.env` | 否 | 無效 → 重寫；寫不進 → 給隱藏輸入指令 |
+| 6.1 | 寫 token | AI | 寫入 `.env`（Unix 600），腳本驗證有效；不 export；寫完警告，收尾提醒 `/revoke` 換新並更新 `.env` | 否 | 無效 → 重寫；寫不進 → 給隱藏輸入指令 |
 | 7.1 | 授權名單 | AI | 改寫前先看既有 `allowFrom`、`admins` 有沒有他人 | 有他人才問是否為共同負責人 | 是 → 記入 `internal.md`；不是 → 移除 |
-| 7.2 | 存取設定 | AI | 啟動前先處理既有接收端，再寫 `access.json`（600）並確認 JSON 可解析（壞檔 server 會退回 `pairing`）：`dmPolicy=allowlist`；`allowFrom`、`admins` 只有 2.5 的負責人與 7.1 確認的共同負責人；`mentionPatterns ["\\B@all\\b"]`；`limits` 為 `messagesPerMinute` 5、`messagesPerHour` 60、`tokensPerDay` 2000000（每人，本 skill 選定值）；`autoTranscribe=false`（否則陌生人語音在授權檢查前就會下載轉錄）；`autoApproveTools=[]`；`groups={}`；其餘鍵不寫，沿用上游預設 | 否 | 沒有 user ID → 啟動後請負責人私訊取碼，配對後立即切回 `allowlist` |
+| 7.2 | 存取設定 | AI | 啟動前先處理既有接收端，再寫 `access.json`（Unix 600）並確認 JSON 可解析（壞檔 server 會退回 `pairing`）：`dmPolicy=allowlist`；`allowFrom`、`admins` 只有 2.5 的負責人與 7.1 確認的共同負責人；`mentionPatterns ["\\B@all\\b"]`；`limits` 為 `messagesPerMinute` 5、`messagesPerHour` 60、`tokensPerDay` 2000000（每人，本 skill 選定值）；`autoTranscribe=false`（否則陌生人語音在授權檢查前就會下載轉錄）；`autoApproveTools=[]`；`groups={}`；其餘鍵不寫，沿用上游預設 | 否 | 沒有 user ID → 啟動後請負責人私訊取碼，配對後立即切回 `allowlist` |
 | 8.1 | 登錄檔擬稿 | AI | 依 [internal-setup.md](internal-setup.md) 帶入已知資料（含可選項）；必要欄位查不到標「待確認」，可選欄位查不到留空 | 否 | — |
-| 8.2 | 登錄檔定版 | 使用者確認、AI 寫 | `internal.md` 必要欄位已填、權限 600；負責人身分（含 user ID）一併確認 | 內容對不對 | 略過 → ⚠️ 負責人與未列名者只會得到「收到！」（已列為討論者不受影響） |
-| 9.1 | 歷史保存上限 | AI | 跑 `tune-history.sh --apply`：5000 則／140 天／超過 500MB 縮到 2000 則（本 skill 選定值；清理策略，非即時上限） | 否 | ⚠️ |
+| 8.2 | 登錄檔定版 | 使用者確認、AI 寫 | `internal.md` 必要欄位已填、Unix 權限 600；負責人身分（含 user ID）一併確認 | 內容對不對 | 略過 → ⚠️ 負責人與未列名者只會得到「收到！」（已列為討論者不受影響） |
+| 9.1 | 歷史保存上限 | AI | 跑 `tune-history.ts --apply`：5000 則／140 天／超過 500MB 縮到 2000 則（本 skill 選定值；清理策略，非即時上限） | 否 | ⚠️ |
 | 9.2 | 執行紀錄 | — | 不掛（前提未實測） | 否 | ⏭️ |
 | 9.3 | 工作區盤點 | — | 不做，負責人日後要求才做 | 否 | ⏭️ |
 | 10 | 切換 session | 使用者 | 設定都完成後才啟動：新終端機執行 `claude-im`，首句「讀 HANDOFF.md 接續」；已有正確的接收 session 則不重開 | 請執行指令 | MCP 失敗快取 → 〈排查〉 |
@@ -91,7 +91,7 @@
   - 不涵蓋：註冊、驗證碼與密碼、QR 登入由使用者本人做；負責人身分與登錄內容由使用者確認；拒寫、重設憑證、清理紀錄由使用者決定；建置以外的刪除或對外動作；Telegram 執行期授權
 - **敏感資訊只警告不中斷**：碰到前印一行 ⚠️（同類一次），不問、不等回覆，依整體授權繼續；工具做不到或平台要求核准時，只停該動作
 - **不卡頓**：拒絕使用或使用不便比缺少功能嚴重。只有收發不通、安全邊界失守、授權範圍外的資料外洩才擋，其餘標 ⚠️ 警告一次就往下
-- **檢查腳本**：Claude Code 端建置或排查開始時先跑 [scripts/check-setup.sh](../scripts/check-setup.sh)（`--offline` 不連外），已完成的跳過。`FAIL` 只擋它所屬步驟及相依步驟；`ASK` 在所屬步驟詢問；`WARN`／`INFO` 不擋。`PASS` 只代表該項觀測成立，腳本不涵蓋 username、Bot-to-Bot、〈帳號安全評估〉
+- **檢查腳本**：Claude Code 端建置或排查開始時先跑 [scripts/check-setup.ts](../scripts/check-setup.ts)（`--offline` 不連外），已完成的跳過。`FAIL` 只擋它所屬步驟及相依步驟；`ASK` 在所屬步驟詢問；`WARN`／`INFO` 不擋。`PASS` 只代表該項觀測成立，腳本不涵蓋 username、Bot-to-Bot、〈帳號安全評估〉
 
 ## 祕書目錄
 
@@ -106,12 +106,20 @@
 └── data/                    # 資料目錄：internal.md、external.md、backlog/、workspaces.md（建檔用，見 internal-setup.md）
 ```
 
-- **啟動**：Claude Code 由 AI 把下列別名寫入使用者的 shell 設定檔（已有同名且內容不同才問）。它執行任一已安裝 `*-ai-team` skill 的 `scripts/launch.sh`：一次帶起祕書目錄已啟用的 IM 平台，啟動前由各平台 skill 的 `scripts/prestart.sh` 檢查（Telegram：結束孤兒 server、補回 stdin 補丁）；已有接收 session 時不會再起第二個，互動終端會詢問是否結束舊的。路徑由安裝紀錄取得，skill 更新後仍指向新版；`check-setup.sh` 會檢查這一行。Codex 端把 bridge `config.json` 的工作目錄指向同一目錄
+- **啟動**：Claude Code 由 AI 把下列 `claude-im` 定義寫入使用者的 shell 設定檔（依使用者的 shell 選一行；已有同名且內容不同才問）。它以 `bun` 執行任一已安裝 `*-ai-team` skill 的 `scripts/launch.ts`：一次帶起祕書目錄已啟用的 IM 平台，啟動前由各平台 skill 的 `scripts/prestart.ts` 檢查（Telegram：補回 stdin 補丁，Unix 另結束孤兒 server）；已有接收 session 時不會再起第二個，Unix 互動終端會詢問是否結束舊的，Windows 一律請使用者先結束。路徑由安裝紀錄取得，skill 更新後仍指向新版；`check-setup.ts` 會檢查這一行。Codex 端把 bridge `config.json` 的工作目錄指向同一目錄
+
+  bash／zsh（`~/.bashrc`、`~/.zshrc`）：
 
   ```bash
-  alias claude-im='"$(jq -r '\''.plugins | to_entries[] | select(.key | test("^[^@]+-ai-team@")) | .value[0].installPath + "/skills/" + (.key | sub("@.*"; "")) + "/scripts/launch.sh"'\'' ~/.claude/plugins/installed_plugins.json | while read -r f; do [ -x "$f" ] && echo "$f" && break; done)"'
+  claude-im() { bun -e 'const f=require(`fs`),p=require(`path`),j=JSON.parse(f.readFileSync(p.join(require(`os`).homedir(),`.claude`,`plugins`,`installed_plugins.json`),`utf8`));for(const[k,v]of Object.entries(j.plugins??{})){const m=k.match(/^([^@]+-ai-team)@/),s=m&&p.join(v[0].installPath,`skills`,m[1],`scripts`,`launch.ts`);if(s&&f.existsSync(s)){let a=process.argv.slice(1);if(a[0]===`--mh-b64`)a=[].concat(JSON.parse(Buffer.from(a[1],`base64`).toString())).map(String);process.argv=[process.argv[0],s,...a];await import(require(`url`).pathToFileURL(s).href);process.exit()}}console.error(`找不到 IM 啟動器（*-ai-team skill 的 launch.ts）`);process.exit(127)' -- "$@"; }
   ```
-- **交接**（Claude Code）：建完祕書目錄與 alias 後，AI 在祕書目錄寫 `HANDOFF.md`（已定案的選擇、接收 session 要做的項目與狀態（分工見〈流程總覽〉「切換後分工」）、注意事項；🚫 不含 token 與 ID），接收 session 每完成一項就更新，並在設定都完成後請使用者於新終端機改用 alias 啟動，首句請 AI 讀 `HANDOFF.md` 接續；token 寫好前不啟動，以免留下 MCP 失敗快取。只在終端機回合依它接續，建置完成即刪
+
+  PowerShell（`$PROFILE`，原生 Windows）：
+
+  ```powershell
+  function claude-im { bun -e 'const f=require(`fs`),p=require(`path`),j=JSON.parse(f.readFileSync(p.join(require(`os`).homedir(),`.claude`,`plugins`,`installed_plugins.json`),`utf8`));for(const[k,v]of Object.entries(j.plugins??{})){const m=k.match(/^([^@]+-ai-team)@/),s=m&&p.join(v[0].installPath,`skills`,m[1],`scripts`,`launch.ts`);if(s&&f.existsSync(s)){let a=process.argv.slice(1);if(a[0]===`--mh-b64`)a=[].concat(JSON.parse(Buffer.from(a[1],`base64`).toString())).map(String);process.argv=[process.argv[0],s,...a];await import(require(`url`).pathToFileURL(s).href);process.exit()}}console.error(`找不到 IM 啟動器（*-ai-team skill 的 launch.ts）`);process.exit(127)' '--' '--mh-b64' ([Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes((ConvertTo-Json -InputObject @($args) -Compress)))) }
+  ```
+- **交接**（Claude Code）：建完祕書目錄與啟動入口後，AI 在祕書目錄寫 `HANDOFF.md`（已定案的選擇、接收 session 要做的項目與狀態（分工見〈流程總覽〉「切換後分工」）、注意事項；🚫 不含 token 與 ID），接收 session 每完成一項就更新，並在設定都完成後請使用者於新終端機改用 `claude-im` 啟動，首句請 AI 讀 `HANDOFF.md` 接續；token 寫好前不啟動，以免留下 MCP 失敗快取。只在終端機回合依它接續，建置完成即刪
 - **不搬的資料**：token（bridge 的 `.env`）、訊息歷史（`messages.db`）、執行紀錄（`runs.jsonl`）留在原位，不進祕書目錄
 - **專案工作**：祕書不在本目錄改專案，依 collaboration-flows.md〈承接與對內派工〉轉派該專案的 session
 - **指令檔載入規則**：只靠本 skill 觸發不穩；建置時由 AI 把下段寫進祕書目錄的 `AGENTS.md`（Claude Code 與 Codex 共用的唯一宣告處，`CLAUDE.md` 只寫一行 `@AGENTS.md` 引入）；只放指路，規則仍以本 skill 為準。一併寫入〈執行期授權〉〈同意管道〉〈派工流程〉，模版與預設值在 [assets/agents-policy.md](../assets/agents-policy.md)；改指令檔後重啟祕書 session
@@ -123,7 +131,7 @@
   - 在 Telegram 找其他 AI 祕書（提問、討論、請求）時 → 讀 `data/external.md` 取對方 username 與職責，並載入 mh-telegram-ai-team skill
   - 收到他方【自我介紹】或職責更新【公告】時 → 依 mh-telegram-ai-team skill〈回應等級〉〈認識與更新〉更新同檔
   ```
-- **檢查**：`check-setup.sh` 以 `MH_TG_SECRETARY_DIR`（預設 `~/secretary`）為祕書目錄；啟動器 `claude-im` 以 `MH_IM_SECRETARY_DIR`
+- **檢查**：`check-setup.ts` 以 `MH_TG_SECRETARY_DIR`（預設 `~/secretary`）為祕書目錄；啟動器 `claude-im` 以 `MH_IM_SECRETARY_DIR`
 
 ## 瀏覽器協作
 
@@ -159,9 +167,9 @@ Telegram 端步驟（BotFather 對話、bot 參數、拉 bot 進群、查 ID）�
 
 | 參數 | 位置 | 建議 | 注意 |
 |---|---|---|---|
-| 隱私模式 | BotFather `/setprivacy` | `Disable`（強化版收錄未 @ 的群組訊息當上下文的必要條件） | 改後**須把 bot 移出群組再加入**才生效；以 `check-setup.sh` 的結果確認 |
+| 隱私模式 | BotFather `/setprivacy` | `Disable`（強化版收錄未 @ 的群組訊息當上下文的必要條件） | 改後**須把 bot 移出群組再加入**才生效；以 `check-setup.ts` 的結果確認 |
 | Bot-to-Bot Communication Mode | BotFather Mini App（輸入框旁 Open）→ 選 bot → Bot Settings | 開啟（至少一方開即可互通） | `/mybots` 選單內**沒有**此項 |
-| 加入群組 | `/setjoingroups` | 預設允許 | 關閉後他人無法拉此 bot 進群；以 `check-setup.sh` 的結果確認 |
+| 加入群組 | `/setjoingroups` | 預設允許 | 關閉後他人無法拉此 bot 進群；以 `check-setup.ts` 的結果確認 |
 | 換 token | `/revoke` | token 外洩時 | 換完要重寫橋接層設定檔 |
 
 ## Claude Code 端
@@ -170,10 +178,10 @@ Telegram 端步驟（BotFather 對話、bot 參數、拉 bot 進群、查 ID）�
 
 1. **前置**：裝 `bun` 並確認在 Claude Code 的 PATH 內
 2. **裝 plugin**：`/plugin install telegram@claude-plugins-official`（找不到先加 `anthropics/claude-plugins-official` marketplace）
-3. **套強化版**：需 `git`；先下載 `install.sh`，AI 讀後摘要，經〈流程總覽〉「整體授權」同意後執行；它 clone 到 `~/.claude/telegram-supercharged`，覆蓋 cache 最新版本目錄的 `server.ts` 等檔並備份為 `server.ts.official`；接著跑 [scripts/patch-stdin-exit.sh](../scripts/patch-stdin-exit.sh) `--apply`，讓 server 在 session 結束或 `/mcp` 重連時自行結束（強化版只處理 SIGINT／SIGTERM，否則舊 server 成為孤兒佔住鎖，下個 session 收不到訊息）
-4. **關 Mini App**：AI 在 `~/.claude/channels/telegram/.env`（權限 600）寫入 `TELEGRAM_MINIAPP=off`，關閉強化版預設開啟的 Mini App（Agents Board，可檢視與控制本機所有 session）；🚫 不詢問使用者、不列選項，保留檔內其他設定
+3. **套強化版**：需 `git`；先下載 `install.sh`，AI 讀後摘要，經〈流程總覽〉「整體授權」同意後執行（原生 Windows 以 Git for Windows 附的 Git Bash 執行 `bash install.sh`，未實測）；它 clone 到 `~/.claude/telegram-supercharged`，覆蓋 cache 最新版本目錄的 `server.ts` 等檔並備份為 `server.ts.official`；接著跑 [scripts/patch-stdin-exit.ts](../scripts/patch-stdin-exit.ts) `--apply`，讓 server 在 session 結束或 `/mcp` 重連時自行結束（強化版只處理 SIGINT／SIGTERM，否則舊 server 成為孤兒佔住鎖，下個 session 收不到訊息）
+4. **關 Mini App**：AI 在 `~/.claude/channels/telegram/.env`（Unix 權限 600）寫入 `TELEGRAM_MINIAPP=off`，關閉強化版預設開啟的 Mini App（Agents Board，可檢視與控制本機所有 session）；🚫 不詢問使用者、不列選項，保留檔內其他設定
 5. **指定單一 session 接收**：全域停用 plugin，只在祕書目錄的 `.claude/settings.json` 寫 `{"enabledPlugins":{"telegram@claude-plugins-official":true}}`。要執行紀錄時，同一份設定再加 hook（見〈執行紀錄〉）
-6. **先設定再啟動**：依 checklist 6–9 寫好 token（`.env` 同名鍵以第一筆為準）、`access.json` 與登錄檔，最後以〈祕書目錄〉的 alias 啟動
+6. **先設定再啟動**：依 checklist 6–9 寫好 token（`.env` 同名鍵以第一筆為準）、`access.json` 與登錄檔，最後以〈祕書目錄〉的 `claude-im` 啟動
 7. **配對（取不到 user ID 才用）**：私訊 bot 取 6 碼 → 終端機 `/telegram:access pair <code>` → `/telegram:access policy allowlist`
 
 容易做錯：
@@ -181,8 +189,8 @@ Telegram 端步驟（BotFather 對話、bot 參數、拉 bot 進群、查 ID）�
 - **沒帶 `--channels`**：bot 不回應；每次啟動都要帶
 - **全域啟用 plugin**：每個 session 都起 server 搶 poller；一般 session 缺 token 還會寫入 MCP 失敗快取，15 分鐘內同名 server 被略過
 - **方案限制**：channels 為 research preview；Team／Enterprise 預設封鎖，需 Owner 開 `channelsEnabled`／`allowedChannelPlugins`；Bedrock／Vertex 不可用
-- **官方 plugin 更新會蓋掉強化版**：退回官方 server，歷史、MCP-only 鎖等消失而收發看似正常；每次 plugin 更新後重跑強化版安裝與 `patch-stdin-exit.sh --apply`，再重開 session
-- **強化版 supervisor 常駐模式**：寫死 `--dangerously-skip-permissions`，違反 SKILL.md〈不變式〉，🚫 不建議；常駐改用 tmux 等方式跑上述指令（tmux 不展開 alias，要寫完整）
+- **官方 plugin 更新會蓋掉強化版**：退回官方 server，歷史、MCP-only 鎖等消失而收發看似正常；每次 plugin 更新後重跑強化版安裝與 `patch-stdin-exit.ts --apply`，再重開 session
+- **強化版 supervisor 常駐模式**：寫死 `--dangerously-skip-permissions`，違反 SKILL.md〈不變式〉，🚫 不建議；常駐改用 tmux 等方式跑上述指令（tmux 的非互動 shell 不載入 `claude-im`，要寫完整指令）
 - **容器環境**：`~/.claude` 與 bun 未持久化，重建後要重裝重設
 
 ## Codex 端
@@ -218,13 +226,13 @@ Telegram 端步驟（BotFather 對話、bot 參數、拉 bot 進群、查 ID）�
 
 ## 執行紀錄
 
-祕書每處理完一則 Telegram 入站，由 [scripts/log-run.sh](../scripts/log-run.sh) 追加一列到 `~/.local/state/mh-telegram-ai-team/runs.jsonl`（`MH_TG_RUNS_LOG` 可改）。僅 Claude Code；Codex bridge 的執行路徑與事件未查，不支援。
+祕書每處理完一則 Telegram 入站，由 [scripts/log-run.ts](../scripts/log-run.ts) 追加一列到 `~/.local/state/mh-telegram-ai-team/runs.jsonl`（`MH_TG_RUNS_LOG` 可改）。僅 Claude Code；Codex bridge 的執行路徑與事件未查，不支援。
 
-- **掛法**：只掛在接 Telegram 的 session，與 plugin 啟用放同一份祕書目錄 `.claude/settings.json`，例：`{"enabledPlugins":{"telegram@claude-plugins-official":true},"hooks":{"Stop":[{"hooks":[{"type":"command","command":"<log-run.sh 絕對路徑>"}]}]}}`；🚫 不放全域 settings
-- **依賴**：`jq`；額度快照經 [scripts/quota.sh](../scripts/quota.sh)，需 `claude` CLI（每次約 3 秒）
-- **即時查額度**：要知道 Claude／Codex 目前剩多少額度時跑 `quota.sh`（`--json` 機器可讀），得各窗口剩餘百分比與重置時間；不需掛 hook，Codex 端也可用
-- **清除訊息歷史**：負責人在終端機要求時跑 [scripts/clear-history.sh](../scripts/clear-history.sh)：`--chat <ID>` 或 `--all`，先不帶 `--yes` 預覽則數，確認後加 `--yes`；只刪 `messages` 表、不動用量統計，刪除不可復原
-- **調整保存上限**：強化版預設每聊天室 500 則、14 天，超過 50MB 縮到 200 則；要放寬時跑 [scripts/tune-history.sh](../scripts/tune-history.sh) `--apply`（目標 5000 則、140 天，超過 500MB 縮到 2000 則），再重開 session；plugin 更新或重裝強化版會蓋回原值，`check-setup.sh` 會以 WARN 提示重跑
+- **掛法**：只掛在接 Telegram 的 session，與 plugin 啟用放同一份祕書目錄 `.claude/settings.json`，例：`{"enabledPlugins":{"telegram@claude-plugins-official":true},"hooks":{"Stop":[{"hooks":[{"type":"command","command":"bun","args":["<log-run.ts 絕對路徑>"]}]}]}}`（`args` 讓 hook 不經 shell，路徑含空白或反斜線也照原樣）；🚫 不放全域 settings
+- **依賴**：額度快照經 [scripts/quota.ts](../scripts/quota.ts)，需 `claude` CLI（每次約 3 秒）
+- **即時查額度**：要知道 Claude／Codex 目前剩多少額度時跑 `quota.ts`（`--json` 機器可讀），得各窗口剩餘百分比與重置時間；不需掛 hook，Codex 端也可用
+- **清除訊息歷史**：負責人在終端機要求時跑 [scripts/clear-history.ts](../scripts/clear-history.ts)：`--chat <ID>` 或 `--all`，先不帶 `--yes` 預覽則數，確認後加 `--yes`；只刪 `messages` 表、不動用量統計，刪除不可復原
+- **調整保存上限**：強化版預設每聊天室 500 則、14 天，超過 50MB 縮到 200 則；要放寬時跑 [scripts/tune-history.ts](../scripts/tune-history.ts) `--apply`（目標 5000 則、140 天，超過 500MB 縮到 2000 則），再重開 session；plugin 更新或重裝強化版會蓋回原值，`check-setup.ts` 會以 WARN 提示重跑
 
 | 欄位 | 來源 | 限制 |
 |---|---|---|
@@ -234,7 +242,7 @@ Telegram 端步驟（BotFather 對話、bot 參數、拉 bot 進群、查 ID）�
 | `replies`、`mentions_out` | 回覆工具的呼叫與 `text` 內的 `@username` | text mention 不計 |
 | `transcript_complete` | 以 hook 的 `last_assistant_message` 比對 transcript 結尾，最多等 10 秒 | `false`＝transcript 尚未落盤，`usage`／`replies`／`mentions_out` 可能漏計，不可當最終統計；無最終文字時為 `null` |
 | 來源判定 | transcript 內文含 channel 標籤字串即視為入站 | CLI 貼入偽標籤也會被記成入站，統計前排除可疑列 |
-| `quota` | `quota.sh` 的 claude 部分（`/usage` 須 `num_turns==0` 才採信） | 各窗口**剩餘百分比**與重置時間，無法換算成剩餘 token；取不到記 `null` |
+| `quota` | `quota.ts` 的 claude 部分（`/usage` 須 `num_turns==0` 才採信） | 各窗口**剩餘百分比**與重置時間，無法換算成剩餘 token；取不到記 `null` |
 
 - **每人用量另有來源**：強化版自行統計每位發話者每日 token（含子 agent，存 `messages.db`），Telegram 內 `/usage` 可查；本紀錄補逐回合明細、`@` 對象與額度快照
 - **前提未實測**：channel 入站處理完是否觸發 Stop hook，尚未在真實 session 驗證；解析邏輯已用既有 transcript 驗證
@@ -243,7 +251,7 @@ Telegram 端步驟（BotFather 對話、bot 參數、拉 bot 進群、查 ID）�
 
 **必要**：不過回〈排查〉；沒有條件測的標「未驗證」，不擋。
 
-- [ ] `check-setup.sh` 無 `FAIL`，且無「未檢查」（由 AI 補裝缺的工具後重跑；`exit 0` 只代表沒偵測到必要項失敗，其餘須實際收發）
+- [ ] `check-setup.ts` 無 `FAIL`，且無「未檢查」（由 AI 補裝缺的工具後重跑；`exit 0` 只代表沒偵測到必要項失敗，其餘須實際收發）
 - [ ] 強化版已套用：session 內有 `get_history` 工具
 - [ ] 負責人私訊 bot 有入站、有回覆（已填 `internal.md` 者得到正常回答，未填者得到「收到！」）
 - [ ] 未列入討論者發請求：只得到「收到！」，`backlog/requests/` 多一筆「未處理」，其他什麼都沒做
@@ -296,7 +304,7 @@ Telegram 端步驟（BotFather 對話、bot 參數、拉 bot 進群、查 ID）�
 | `Skipping connection (recent failure cached ...)` | 15 分鐘內有 session 連線失敗；刪 `~/.claude/mcp-needs-auth-cache.json` 對應項或等過期 |
 | 409 Conflict | 另有 poller 持有同一 token：殘留 server、其他 session、其他主機或容器 |
 | 清掉重複 server 後仍收不到，`getWebhookInfo` 的 `pending_update_count` > 0 | 留下的 server 搶輸 poller 後不會自動恢復；在該 session `/mcp` reconnect telegram 或重開 session；reconnect 後舊 server 可能成孤兒（父行程為 PID 1）續搶 poller，須手動結束（查積壓用 `getWebhookInfo`，🚫 不用 `getUpdates`，會搶走訊息） |
-| 工具可用但收不到 | 該 server 為 MCP-only（強化版鎖檔 `data/telegram.lock` 被他人持有）；持有者多為前一個 session 或 `/mcp` 重連前留下的孤兒 server（PPID 1）：`ps -eo pid,ppid,args \| grep "server.ts"` 找出後由負責人 `! kill <PID>`，再 `/mcp`（或結束 session 以 `claude-im` 重開，啟動前會自動結束孤兒） 重連；`check-setup.sh` 報 stdin 補丁未套用時先補上，之後不再產生 |
+| 工具可用但收不到 | 該 server 為 MCP-only（強化版鎖檔 `data/telegram.lock` 被他人持有）；持有者多為前一個 session 或 `/mcp` 重連前留下的孤兒 server（PPID 1）：`ps -eo pid,ppid,args \| grep "server.ts"` 找出後由負責人 `! kill <PID>`（Windows 在工作管理員結束該 bun），再 `/mcp`（或結束 session 以 `claude-im` 重開，Unix 啟動前會自動結束孤兒） 重連；`check-setup.ts` 報 stdin 補丁未套用時先補上，之後不再產生 |
 | 群組沒反應 | 群組未 `group add`、群組名單非空、訊息沒 @ 或沒命中觸發字 |
 | 收不到未 @ 的群組訊息 | 隱私模式未關，或關了沒重新進群 |
 | `chat not found` | bot 不在群組或 ID 錯（含升級超級群組後 ID 變更） |

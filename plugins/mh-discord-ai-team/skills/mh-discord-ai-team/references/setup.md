@@ -34,7 +34,7 @@
 | 3.2 | 建立 bot | AI | Developer Portal 新增 Application 與 Bot，名稱依〈帳號與 bot〉「bot 命名」 | 否（使用者可自行指定） | 被占用 → 換名重試，仍失敗才問 |
 | 3.3 | Message Content Intent | AI | 開啟（沒開收到的訊息沒有內容）；寫 token 後以腳本複核 | 否 | 擋 11 起的收發 |
 | 3.4 | Public Bot | AI | 關閉（只有自己能邀請）；須由他人邀請時才開，邀請完關回 | 由誰邀請 | 改不了 → ⚠️ |
-| 3.5 | 邀請 bot | AI | scope `bot`；權限只勾 View Channels、Send Messages、Send Messages in Threads、Read Message History、Attach Files、Add Reactions；🚫 不給 Administrator、Mention Everyone | 否 | 無權限 → 請管理者以邀請連結加入 |
+| 3.5 | 邀請 bot | AI | scope `bot`；整合類型選「公會安裝（Guild Install）」；權限只勾 View Channels、Send Messages、Send Messages in Threads、Read Message History、Attach Files、Add Reactions；🚫 不給 Administrator、Mention Everyone；授權後 bot 出現在伺服器成員列表（`claude-im` 連上前顯示離線屬正常） | 否 | 無權限 → 請管理者以邀請連結加入 |
 | 4.1 | 祕書目錄 | AI | 沿用既有 `~/secretary`，沒有才建；非 git repo；含 `data/backlog/requests/` | 否 | 在 repo 內 → 問替代路徑 |
 | 4.2 | 指令檔 | AI | 依 [assets/agents-policy.md](../assets/agents-policy.md) 追加〈Discord AI 團隊〉，缺共用政策段才建；`CLAUDE.md` 一行 `@AGENTS.md`；既有內容逐字保留 | 已有同名段且內容不同才問 | 寫不進 → ⚠️ 並給內容請使用者貼 |
 | 4.3 | 啟動入口 | AI | `claude-im`，依〈祕書目錄〉「啟動」依 shell 選一行；與 mh-telegram-ai-team 共用同一份定義 | 已有同名且內容不同才問 | — |
@@ -133,7 +133,7 @@ Discord 端步驟（註冊頁、Developer Portal、邀請 bot、查 ID）與設�
 
 - **一個 AI 一個 bot**：一個 bot 只由一個指定 session 接收。Discord 不會擋第二個連線，多個 session 用同一 token 時每則都會重複處理
 - **bot 命名**：username 為 `<類 userid>-<類 bot 稱呼>`，如 `alice-max`；前者取負責人 username（沒有用 `u<user ID>`），後者取指令檔中 AI 的名字（沒有用 `ai`），避開撞名即可。Application 名稱為「<AI 名字> 祕書」
-- **ID 取得**：Discord 設定 → 進階 → 開發者模式，之後在使用者、bot 或頻道上按右鍵「複製 ID」；bot user ID 也可由 Application ID 對照
+- **ID 取得**：開啟開發者模式（新版：使用者設定 → 開發人員；舊版：應用程式設定 → 進階），之後在使用者、bot 或頻道上按右鍵「複製 ID」；bot user ID 也可由 Application ID 對照
 - **username 與 user ID**：username 會改，認定一律用 user ID
 - **token**：Developer Portal → Bot → Reset Token，只顯示一次
 
@@ -228,11 +228,13 @@ Discord 端步驟（註冊頁、Developer Portal、邀請 bot、查 ID）與設�
 
 | 現象 | 優先檢查 |
 |---|---|
-| bot 不回應 | session 是否以 `claude-im` 啟動；啟動時有無「本次停用 Discord」；頻道有無 `group add`；訊息有無觸發 |
+| bot 不回應 | session 是否以 `claude-im` 啟動；啟動時有無「本次停用 Discord」；頻道有無 `group add`；訊息有無觸發（真人 @ 須從自動完成清單選取 bot，手打名稱不算提及） |
+| 外掛連線失敗，訊息含 `DISCORD_BOT_TOKEN required` | `~/.claude/channels/discord/.env` 缺 token：依 6.1 重寫後以 `claude-im` 重開 |
 | 收到的訊息沒有內容 | Message Content Intent 未開 |
 | 真人收發正常、AI 之間沒反應 | 補丁不在位（見下表）；對方沒在本文 @（只按回覆不算）；對方 bot 不在同頻道 |
 | 同一則被回覆兩次 | 有兩個 session 用同一 token，只留一個 |
-| 私訊回覆報 `not allowlisted` | 官方 plugin 的上游回報（私訊對象誤判為 bot 自己，未重現）；同意改走頻道或終端機，並回報版本 |
+| 發往頻道報 `not allowlisted` | 該頻道（討論串看父頻道）未 `group add` |
+| 私訊回覆報 `not allowlisted` | 對象不在 `allowFrom`；或官方 plugin 的上游回報（私訊對象誤判為 bot 自己，未重現）；同意改走頻道或終端機，並回報版本 |
 | 長訊息對方 AI 只收到第一段 | 超過 2,000 字元被自動分段，後段沒有 @；改附件或每段自帶 @ |
 | token 突然失效 | 上游回報：短時間重連過多會被 Discord 重設 token（未重現）；到 Developer Portal 重設後更新 `.env` |
 | 連線中斷後不再收訊、程序仍在 | 上游回報：閘道失效後不會自行重連（未重現）；結束 session 以 `claude-im` 重開 |

@@ -10,6 +10,8 @@ import { basename, dirname, join } from "node:path";
 export const IS_WIN = process.platform === "win32";
 export const HOME = process.env.HOME && !IS_WIN ? process.env.HOME : homedir();
 export const INSTALLED = join(HOME, ".claude", "plugins", "installed_plugins.json");
+// 祕書目錄：啟動器與各平台檢查共用，以 MH_IM_SECRETARY_DIR 為準、相容各平台舊名，免兩邊看不同路徑
+export const SECRETARY_DIR = process.env.MH_IM_SECRETARY_DIR || process.env.MH_DC_SECRETARY_DIR || process.env.MH_TG_SECRETARY_DIR || join(HOME, "secretary");
 
 type Installs = Record<string, { installPath?: string }[]>;
 

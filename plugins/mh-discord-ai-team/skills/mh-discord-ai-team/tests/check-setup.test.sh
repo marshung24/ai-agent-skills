@@ -55,8 +55,8 @@ sedf() { sed "$1" "$2" > "$W/e" && cat "$W/e" > "$2"; }
 # mt <秒差> <檔>：把修改時間設為現在加秒差，避開 GNU／BSD touch -d 語法差異
 mt() { bun -e 'const t = Date.now() / 1000 + Number(process.argv[1]); require("fs").utimesSync(process.argv[2], t, t)' -- "$1" "$2"; }
 
-# 唯讀判定不計 bun 自身的轉譯快取（~/.bun）
-base; tree() { (cd "$H" && find . -path ./.bun -prune -o -type f -exec sha256sum {} + | sort | sha256sum); }; t0="$(tree)"; run
+# 唯讀判定不計 bun 自身的轉譯快取（~/.bun；macOS 在 ~/Library/Caches）
+base; tree() { (cd "$H" && find . \( -path ./.bun -o -path ./Library \) -prune -o -type f -exec sha256sum {} + | sort | sha256sum); }; t0="$(tree)"; run
 ok 全對.無FAIL 0 "$(grep -c '^FAIL' "$W/out")"; ok 全對.無WARN 0 "$(grep -c '^WARN' "$W/out")"; ok 全對.結束碼 0 $rc; ok 全對.唯讀 "$t0" "$(tree)"; ok 全對.stderr空 0 "$(wc -c <"$W/err" | tr -d ' ')"
 ok 全對.排序 "$(awk '{print $2+0}' "$W/out")" "$(awk '{print $2+0}' "$W/out" | sort -n)"
 ok token只在標頭 "/users/@me Bot $TOK" "$(head -n 1 "$W/api.log")"
@@ -74,6 +74,9 @@ base; printf '{"flags":524288,"bot_public":true}\n200' > "$W/app"; hit public開
 base; echo '{"plugins":{}}' > "$H/.claude/plugins/installed_plugins.json"; hit 未安裝 FAIL 5
 base; cp "$SRC" "$V/server.ts"; hit 未補強 FAIL 5; ok 未補強訊息 y "$(grep -q '不在位' "$W/out" && echo y)"
 base; echo x > "$V/server.ts"; hit 不相容 FAIL 5; ok 不相容訊息 y "$(grep -q '不相容' "$W/out" && echo y)"
+base; rm "$V/server.ts"; hit 檔案不在 FAIL 5; ok 檔案不在訊息 y "$(grep -q '找不到 plugin 檔案' "$W/out" && echo y)"
+# bun 以絕對路徑執行、PATH 找不到 bun 時須報 FAIL
+base; mkdir -p "$W/nobun"; env -u DISCORD_BOT_TOKEN HOME="$H" PATH="$W/nobun" "$(command -v bun)" "$S" --offline >"$W/out" 2>/dev/null; ok 無bun.FAIL y "$(grep -q '^FAIL 5.橋接層 bun 不在 PATH' "$W/out" && echo y)"
 base; echo '{"enabledPlugins":{"discord@claude-plugins-official":true}}' > "$H/.claude/settings.json"; hit 全域啟用 FAIL 5
 base; echo '{壞' > "$H/.claude/settings.json"; hit 全域壞檔 WARN 5
 base; J "$SEC/.claude/settings.json" '.enabledPlugins["discord@claude-plugins-official"]=false'; hit 祕書未啟用 FAIL 5

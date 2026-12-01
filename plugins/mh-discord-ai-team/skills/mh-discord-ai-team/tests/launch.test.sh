@@ -7,7 +7,7 @@ HERE=$(cd "$(dirname "$0")" && pwd)
 SRC=$("$HERE/plugin-dir.sh")/server.ts || exit 2
 REPO=$(cd "$HERE/../../../../.." && pwd)
 S=$HERE/../scripts/launch.ts
-W="$(mktemp -d)"; trap 'rm -rf "$W"' EXIT; pass=0; fail=0
+W="$(cd "$(mktemp -d)" && pwd -P)"; trap 'rm -rf "$W"' EXIT; pass=0; fail=0
 ok() { if [ "$2" = "$3" ]; then pass=$((pass+1)); else fail=$((fail+1)); printf 'FAIL %s\n  期望 %s\n  得到 %s\n' "$1" "$2" "$3"; fi; }
 H=$W/home; SEC=$H/secretary; mkdir -p "$H/.claude/plugins" "$SEC/.claude" "$W/p" "$W/tg" "$W/bin"
 printf '#!/usr/bin/env bash\nprintf "%%s\\n" "PWD=$PWD" "$@"\nexit 7\n' > "$W/bin/claude"; chmod +x "$W/bin/claude"

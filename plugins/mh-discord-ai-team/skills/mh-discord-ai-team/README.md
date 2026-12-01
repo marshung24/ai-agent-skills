@@ -29,7 +29,7 @@ bot 設定、授權、token 與橋接補丁的異動只在終端機處理，不�
 
 ## 腳本
 
-`scripts/` 下皆以 `bun <檔案絕對路徑>` 執行（Bash 與 PowerShell 寫法相同）；參數與結束碼以各檔 `-h` 為準。
+`scripts/` 下皆以 `bun <檔案絕對路徑>` 執行（Bash 與 PowerShell 寫法相同）；參數與結束碼以各檔 `-h` 為準；`launch.ts` 參數全數轉給 `claude`、`prestart.ts` 由啟動器呼叫，兩者無 `-h`，看檔頭註解。
 
 | 腳本 | 誰呼叫 | 用途 | 詳見 |
 |---|---|---|---|

@@ -1,6 +1,6 @@
 # 祕書目錄指令檔的 Discord 段與共用政策
 
-> 建置時由 AI 把〈Discord AI 團隊〉追加到祕書目錄的 `AGENTS.md`，既有內容逐字保留；檔內沒有〈執行期授權〉〈同意管道〉〈派工流程〉時，才一併寫入下方〈共用政策段〉的三段。有預設值的照填，不確定的寫「未設定」，🚫 不為此詢問；之後只在終端機依負責人指示由 AI 代改，改完重啟祕書 session 才生效。
+> 建置時由 AI 把〈Discord AI 團隊〉追加到祕書目錄的 `AGENTS.md`，既有內容逐字保留；檔內已有資料目錄宣告（如〈Telegram AI 團隊〉）時省略「資料目錄」那行；檔內沒有〈執行期授權〉〈同意管道〉〈派工流程〉時，才一併寫入下方〈共用政策段〉的三段。有預設值的照填，不確定的寫「未設定」，🚫 不為此詢問；之後只在終端機依負責人指示由 AI 代改，改完重啟祕書 session 才生效。
 > 「未設定」＝沒有授權，不得當成允許。
 > 填寫範例在檔尾〈填寫範例〉，🚫 不寫入 `AGENTS.md`，範例 ID 不可照抄。
 
@@ -9,7 +9,7 @@
 ```markdown
 ## Discord AI 團隊
 
-- 資料目錄：本目錄下 `data/`（`internal.md`、`external.md`、`backlog/`；含 ID 與個資，不外送、不進 repo；檔內已有宣告則省略本行）
+- 資料目錄：本目錄下 `data/`（`internal.md`、`external.md`、`backlog/`；含 ID 與個資，不外送、不進 repo）
 - 收到 Discord 入站、要向 Discord 發訊、收到 Discord 上的【自我介紹】或職責更新【公告】時 → 先載入 mh-discord-ai-team skill
 - 共用政策值：〈執行期授權〉的回應等級與常規授權、〈同意管道〉、〈派工流程〉的值與底線同樣適用 Discord 回合，流程依 mh-discord-ai-team skill，不套用其中引用的其他平台流程
   - 回應等級：以入站完整 ID 比對；負責人只認 `internal.md`〈負責人〉的 Discord user ID

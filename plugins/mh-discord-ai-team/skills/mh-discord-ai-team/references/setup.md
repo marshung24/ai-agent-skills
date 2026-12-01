@@ -32,7 +32,7 @@
 | 2.5 | 伺服器 | 使用者 | 有一個可邀請 bot 的伺服器（自己有「管理伺服器」權限，或由管理者代為邀請） | 要用哪個伺服器 | 無 → 引導建立私人伺服器 |
 | 3.1 | 有無現成 bot | 使用者 | 沿用已確認的 bot，且 token 沒有其他主機、容器或 session 在用 → 跳 3.3 | 偵測不到或無法確認才問 | 無 → 3.2；在別處使用 → 停用該處或另建 |
 | 3.2 | 建立 bot | AI | Developer Portal 新增 Application 與 Bot，名稱依〈帳號與 bot〉「bot 命名」 | 否（使用者可自行指定） | 被占用 → 換名重試，仍失敗才問 |
-| 3.3 | Message Content Intent | AI | 開啟（沒開收到的訊息沒有內容）；寫 token 後以腳本複核 | 否 | 擋 11 起的收發 |
+| 3.3 | Message Content Intent | AI | 開啟（沒開收到的訊息沒有內容）；寫 token 後以腳本複核 | 否 | `check-setup.ts` 報 FAIL，擋 10 起 |
 | 3.4 | Public Bot | AI | 關閉（只有自己能邀請）；須由他人邀請時才開，邀請完關回 | 由誰邀請 | 改不了 → ⚠️ |
 | 3.5 | 邀請 bot | AI | scope `bot`；整合類型選「公會安裝（Guild Install）」；權限只勾 View Channels、Send Messages、Send Messages in Threads、Read Message History、Attach Files、Add Reactions；🚫 不給 Administrator、Mention Everyone；授權後 bot 出現在伺服器成員列表（`claude-im` 連上前顯示離線屬正常） | 否 | 無權限 → 請管理者以邀請連結加入 |
 | 4.1 | 祕書目錄 | AI | 沿用既有 `~/secretary`，沒有才建；非 git repo；含 `data/backlog/requests/` | 否 | 在 repo 內 → 問替代路徑 |
@@ -43,7 +43,7 @@
 | 5.2 | 官方 plugin | AI | `discord@claude-plugins-official` 已安裝 | 否 | 失敗 → 擋相依項，依〈排查〉 |
 | 5.3 | 橋接補丁 | AI | 1.2 已同意；`patch-bridge.ts --apply` 結束碼 0 | 否 | 不相容 → 明示 AI 互通與核准防線未就緒，擋 9 起 |
 | 5.4 | 啟用範圍 | AI | 全域停用、只在祕書目錄 `.claude/settings.json` 啟用，其他鍵保留 | 否 | 全域啟用 → 停用 |
-| 5.5 | 環境變數 | AI | 一律不設 `DISCORD_STATE_DIR`、`DISCORD_ACCESS_MODE`，不 export token | 否 | 已有 → ⚠️ 列出，不動 |
+| 5.5 | 環境變數 | AI | 一律不設 `DISCORD_STATE_DIR`、`DISCORD_ACCESS_MODE`，不 export token | 否 | 已有 → ⚠️ 列出變數名，請使用者自行移除（AI 不改 shell 設定）；未移除則 10 不過 |
 | 6.1 | 寫 token | AI | 寫入 `~/.claude/channels/discord/.env`（Unix 600），腳本驗證有效；寫完警告，收尾提醒重設 | 否 | 無效 → 重寫；寫不進 → 給隱藏輸入指令 |
 | 7.1 | 授權名單 | AI | 改寫前先看既有 `allowFrom` 有沒有他人 | 有他人才問是否為共同負責人 | 是 → 記入 `internal.md`；不是 → 移除 |
 | 7.2 | 存取設定 | AI | 先讀既有 `access.json` 再併入（Unix 600，確認 JSON 可解析）：`dmPolicy=allowlist`；`allowFrom` 只有負責人；`mentionPatterns` 含 `\\B@all\\b`；首次建置 `groups={}`，已有的頻道保留 | 否 | 沒有 user ID → 啟動後請負責人私訊取碼，配對後立即切回 `allowlist` |
@@ -88,7 +88,7 @@
 接 IM 的 session 只在祕書目錄啟動，本 skill 的資料也放這裡。同一祕書也接其他平台時共用同一個目錄與 session。
 
 ```text
-~/secretary/                 # 預設路徑，可改（啟動器 MH_IM_SECRETARY_DIR、檢查腳本 MH_DC_SECRETARY_DIR）；🚫 不得是 git repo（含 ID 與個資）
+~/secretary/                 # 預設路徑，可改（`MH_IM_SECRETARY_DIR`，啟動器與檢查腳本共用）；🚫 不得是 git repo（含 ID 與個資）
 ├── AGENTS.md                # 資料目錄宣告、〈Discord AI 團隊〉與共用政策段
 ├── CLAUDE.md                # 只寫一行 @AGENTS.md
 ├── .claude/settings.json    # 只在此啟用 discord plugin；其他平台的鍵保留

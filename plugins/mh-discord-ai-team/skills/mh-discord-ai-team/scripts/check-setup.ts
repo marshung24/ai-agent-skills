@@ -16,6 +16,7 @@ import { join } from "node:path";
 import {
   envVal, HOME, imEntryCheck, inGitRepo, installPaths, INSTALLED, isClaudeCli, IS_WIN, listProcs, permOf, placeholderLines,
   procAgeSec, procCwd, readJson, realDir, registryFiles, report, usageOf, WIN_PERM_SKIP,
+  SECRETARY_DIR,
 } from "./im-lib.ts";
 
 let offline = false;
@@ -29,7 +30,7 @@ const CH_DIR = join(HOME, ".claude", "channels", "discord");
 const ENV = join(CH_DIR, ".env");
 const PLUGIN_KEY = "discord@claude-plugins-official";
 const CACHE_DIR = join(HOME, ".claude", "plugins", "cache", "claude-plugins-official", "discord");
-const SEC_DIR = process.env.MH_DC_SECRETARY_DIR || join(HOME, "secretary");
+const SEC_DIR = SECRETARY_DIR;
 const API = process.env.MH_DC_API_BASE || "https://discord.com/api/v10";
 const { say, finish } = report();
 
@@ -179,7 +180,7 @@ if (existsSync(SEC_DIR) && statSync(SEC_DIR).isDirectory()) {
     else say("PASS", "8.登錄檔", "登錄檔權限皆 600");
   }
 } else {
-  say("FAIL", "4.祕書目錄", `祕書目錄 ${SEC_DIR} 不存在（MH_DC_SECRETARY_DIR 可改）`);
+  say("FAIL", "4.祕書目錄", `祕書目錄 ${SEC_DIR} 不存在（MH_IM_SECRETARY_DIR 可改）`);
 }
 
 // 步驟 4.3 啟動入口：shell 設定檔中的 claude-im 須為統一啟動器的定義；只檢查、不改寫
@@ -221,7 +222,8 @@ if (!procs) {
   }
 }
 // token 應只在 .env；export 到 shell 會被所有子行程繼承
-if (Object.keys(process.env).some(k => k.startsWith("DISCORD_"))) say("FAIL", "10.驗證", "目前 shell 有 DISCORD_ 環境變數");
+const dcEnv = Object.keys(process.env).filter(k => k.startsWith("DISCORD_"));
+if (dcEnv.length) say("FAIL", "10.驗證", `目前 shell 有 DISCORD_ 環境變數：${dcEnv.join("、")}（請使用者自行移除）`);
 else say("PASS", "10.驗證", "shell 無 DISCORD_ 環境變數");
 
 finish();

@@ -10,7 +10,7 @@ test.if(!ISOLATED)("在獨立程序執行本檔", () => {
   const r = Bun.spawnSync(["bun", "test", import.meta.path], { env: { ...process.env, DIGEST_TEST_ISOLATED: "1" } });
   if (r.exitCode !== 0) console.error(r.stderr.toString());
   expect(r.exitCode).toBe(0);
-}, 60_000);
+}, 400_000);
 
 const SEC = mkdtempSync(join(tmpdir(), "digest-"));
 process.env.MH_IM_SECRETARY_DIR = SEC;
@@ -174,6 +174,36 @@ describe.if(ISOLATED)("回覆存根 hook", () => {
 
 describe.if(ISOLATED)("watch", () => {
   const watch = (platforms = "discord,telegram", timeout = 20_000) => Bun.spawnSync(["bun", join(SCRIPTS, "digest-watch.ts"), "--watch", "--platforms", platforms], { env: { ...process.env, MH_IM_SECRETARY_DIR: SEC }, timeout });
+  const spawnWatch = () => Bun.spawn(["bun", join(SCRIPTS, "digest-watch.ts"), "--watch", "--platforms", "discord"], { env: { ...process.env, MH_IM_SECRETARY_DIR: SEC }, stdout: "pipe", stderr: "pipe" });
+  const wlogText = () => readFileSync(join(DATA, "log", readdirSync(join(DATA, "log")).find(n => n.startsWith("watcher-"))!), "utf8");
+  test("執行中改設定：下一輪重載並依新設定放行", async () => {
+    conf("TRUST_ENABLED=1\nTRUST_DAY=1\nTRUST_AT=00:00\n");
+    put("backlog/requests/1/a.md", request("1", "10", "| 狀態 | 未處理 |\n"));
+    const p = spawnWatch();
+    await Bun.sleep(3000);
+    conf("DIGEST_ENABLED=1\nDIGEST_AT=00:00\n");
+    expect(await p.exited).toBe(0);
+    expect(await new Response(p.stdout).text()).toContain("kind=requests platform=discord");
+    expect(wlogText()).toContain("設定已重載");
+  }, 90_000);
+  test("執行中三種用途全關：下一輪以結束碼 2 結束；共用區改壞則沿用上一份", async () => {
+    conf("DIGEST_ENABLED=1\nDIGEST_AT=00:00\n");
+    const p = spawnWatch();
+    await Bun.sleep(3000);
+    writeFileSync(CONF, "DIGEST_TZ=\nDIGEST_ENABLED=1\n");
+    await Bun.sleep(60_000);
+    expect(wlogText()).toContain("設定無效，沿用上一份");
+    conf("");
+    expect(await p.exited).toBe(2);
+    expect(wlogText()).toContain("三種用途皆未啟用，結束");
+  }, 150_000);
+  test("--configured：設定檔存在即 0，不存在 1", () => {
+    const run = () => Bun.spawnSync(["bun", join(SCRIPTS, "digest-watch.ts"), "--configured"], { env: { ...process.env, MH_IM_SECRETARY_DIR: SEC } }).exitCode;
+    conf("");
+    expect(run()).toBe(0);
+    rmSync(CONF);
+    expect(run()).toBe(1);
+  });
   test("到期放行一平台一批、寫運作紀錄；同時刻另一平台下次立即放行", () => {
     conf("DIGEST_ENABLED=1\nDIGEST_AT=00:00\n");
     put("backlog/requests/1/a.md", request("1", "10", "| 狀態 | 未處理 |\n"));

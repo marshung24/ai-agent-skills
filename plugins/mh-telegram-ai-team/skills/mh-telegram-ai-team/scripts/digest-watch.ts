@@ -15,7 +15,7 @@
 //   --fail <平台> <batchId> <原因>  本批送失敗（Claude 呼叫）：attempts 加 1、記失敗，watcher 隔 RETRY_MIN 分鐘再交回
 //   --defer <平台> <batchId>  發送前已出時段（Claude 呼叫）：解除交出狀態，watcher 到下個時段再交回、不算失敗
 //   --resume                  清除所有停止狀態與連續停止次數
-//   --enabled answers|any     該用途（any＝任一用途）已啟用則結束碼 0，否則 1（啟動器決定掛哪些 hook）
+//   --configured              設定檔存在則結束碼 0，否則 1（啟動器據以掛 hook）；內容不合法只在 stderr 列出
 //   --stop-hook --platforms a,b  Claude Code Stop hook：已啟用而 watcher 不在時，擋下回合結束並要求掛起
 // 結束碼：0 有批次待處理或子命令完成／2 共用設定無效或用法錯誤／3 已有 watcher 在跑
 //
@@ -370,6 +370,13 @@ function lock(): boolean {
 function main(): number {
   const args = process.argv.slice(2), mode = args[0];
   const platforms = (args[args.indexOf("--platforms") + 1] ?? "").split(",").map(s => s.trim()).filter(s => /^[a-z]+$/.test(s));
+  // --configured：只看設定檔在不在，開關與內容由各 hook 執行時自行判斷，中途改設定不必重開 session
+  if (mode === "--configured") {
+    if (!existsSync(CONF)) return 1;
+    try { const c = loadConf(); for (const k of KINDS) if (c?.groups[k].error) console.error(`定時彙報 ${k} 設定無效，已停用：${c.groups[k].error}`); }
+    catch (e: any) { console.error(`定時彙報設定無效（${CONF}）：${e.message}`); }
+    return 0;
+  }
   let conf: Conf | null;
   // Stop hook 結束碼 2 會擋下回合，設定無效時改回 0 只放行
   try { conf = loadConf(); } catch (e: any) { console.error(`定時彙報設定無效（${CONF}）：${e.message}`); return mode === "--stop-hook" ? 0 : 2; }
@@ -398,7 +405,6 @@ function main(): number {
     writeJsonFile(SEEN, s); unlinkSync(f);
     return 0;
   }
-  if (mode === "--enabled") return (args[1] === "any" ? KINDS.some(k => conf?.groups[k].enabled) : conf?.groups[args[1] as Kind]?.enabled) ? 0 : 1;
   // --stop-hook：hook 觸發的續跑回合（stop_hook_active）一律放行，免掛起失敗時反覆擋下
   if (mode === "--stop-hook") {
     let input: any = {};
@@ -408,7 +414,7 @@ function main(): number {
     return 0;
   }
   if (!conf) { if (mode !== "--prompt") console.error("定時彙報未設定（configs/digest.env 不存在）"); return mode === "--prompt" ? 0 : 2; }
-  const c = conf;
+  let c = conf;
   const enabled = KINDS.filter(k => c.groups[k].enabled);
 
   // --log：Claude 記呈報內容；trust 記在 watcher 運作紀錄
@@ -452,6 +458,7 @@ function main(): number {
     return 0;
   };
   for (const k of KINDS) if (c.groups[k].error) wlog(`設定無效 ${k}：${c.groups[k].error}`);
+  let confRaw = (() => { try { return readFileSync(CONF, "utf8"); } catch { return ""; } })();
 
   // 主迴圈：每分鐘一輪；時段外只判時間。未完成的批次優先，其次依用途優先序找到期且有候選的「用途＋平台」
   for (let first = true; ; first = false) {
@@ -460,6 +467,17 @@ function main(): number {
     // 鎖已被別的 watcher 接手（本程序曾被判卡死）就退出，免兩支並跑
     try { if (JSON.parse(readFileSync(LOCK, "utf8")).pid !== process.pid) { wlog("鎖已由其他 watcher 接手，退出"); return 3; } } catch {}
     beat();
+    // 每輪重載設定：內容有變才換用並記一筆；共用區不合法沿用上一份，檔案刪除或三種用途全關即結束（結束碼 2，AI 不重掛）
+    const raw = (() => { try { return readFileSync(CONF, "utf8"); } catch { return null; } })();
+    if (raw !== confRaw) {
+      confRaw = raw ?? "";
+      let n: Conf | null = null;
+      try { n = loadConf(); } catch (e: any) { wlog(`設定無效，沿用上一份：${e.message}`); }
+      if (raw === null || (n && !KINDS.some(k => n!.groups[k].enabled))) {
+        const why = raw === null ? "設定檔已刪除" : "三種用途皆未啟用"; wlog(`${why}，結束`); console.error(`定時彙報${why}`); return 2;
+      }
+      if (n) { c = n; wlog("設定已重載"); for (const k of KINDS) if (c.groups[k].error) wlog(`設定無效 ${k}：${c.groups[k].error}`); }
+    }
     seen.lastRun ??= {}; seen.stopped ??= {}; seen.fails ??= {};
     // 每日一次（含啟動）清理過期紀錄與已檢核存根；停用的用途也照其設定清
     const today = zoned(c.tz, now).date;
@@ -505,7 +523,7 @@ function main(): number {
     }
 
     const trust = readJsonFile(TRUST, {});
-    for (const k of enabled) for (const p of platforms) {
+    for (const k of KINDS.filter(k => c.groups[k].enabled)) for (const p of platforms) {
       const key = `${k}:${p}`, g = c.groups[k];
       if (waiting.has(p)) continue;
       const slot = latestSlot(c, g.at, now, g.days);

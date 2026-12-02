@@ -12,7 +12,7 @@ import { constants } from "node:os";
 import { join, resolve } from "node:path";
 import { alive, cliArgv, HOME, installed, SECRETARY_DIR, IS_WIN, isClaudeCli, listProcs, procStart, terminate } from "./im-lib.ts";
 
-const LAUNCHER_VERSION = 4;
+const LAUNCHER_VERSION = 5;
 const PRESTART_CONTRACT = 2;
 
 // skillDirs — 已安裝的 *-ai-team skill：[skill 名稱, skill 目錄]
@@ -133,18 +133,19 @@ async function main(): Promise<number> {
   const argv = [...process.argv.slice(2)];
   const settings: Record<string, unknown> = {};
   if (off.length) settings.enabledPlugins = Object.fromEntries(off.map(k => [k, false]));
-  // 定時彙報：任一用途啟用時掛 Stop hook（watcher 不在就要求掛起）並在不帶參數時帶初始 prompt 讓首回合掛起；回答檢核另掛回覆存根 hook
+  // 定時彙報：有設定檔就一律掛 Stop hook 與回覆存根 hook（兩者執行時自行讀設定，未啟用即放行或不記），中途改開關不必重開；
+  //           有用途啟用且不帶參數時另帶初始 prompt 讓首回合掛起
   const watch = join(import.meta.dir, "digest-watch.ts"), answerLog = join(import.meta.dir, "answer-log.ts");
-  // 只有 any 的檢查把 stderr 接到終端機，設定無效時啟動當下就看得到原因（只印一次）
-  const enabled = (k: string) => spawnSync(process.execPath, [watch, "--enabled", k], { stdio: ["ignore", "ignore", k === "any" ? "inherit" : "ignore"] }).status === 0;
-  if (channels.length && existsSync(watch) && existsSync(answerLog) && enabled("any")) {
+  // --configured 的 stderr 接到終端機，設定無效時啟動當下就看得到原因
+  if (channels.length && existsSync(watch) && existsSync(answerLog) && spawnSync(process.execPath, [watch, "--configured"], { stdio: ["ignore", "ignore", "inherit"] }).status === 0) {
     const platforms = channels.map(c => c.replace(/^plugin:/, "").split("@")[0]).join(",");
     // exec 形式（command＋args）直接起程序、不經 shell，路徑含 $、反引號或空白都不會被展開
-    const hooks: Record<string, unknown> = { Stop: [{ hooks: [{ type: "command", command: "bun", args: [watch, "--stop-hook", "--platforms", platforms] }] }] };
-    if (enabled("answers")) hooks.PostToolUse = [{ matcher: "^mcp__plugin_(discord|telegram)_[a-z]+__reply$", hooks: [{ type: "command", command: "bun", args: [answerLog] }] }];
-    settings.hooks = hooks;
+    settings.hooks = {
+      Stop: [{ hooks: [{ type: "command", command: "bun", args: [watch, "--stop-hook", "--platforms", platforms] }] }],
+      PostToolUse: [{ matcher: "^mcp__plugin_(discord|telegram)_[a-z]+__reply$", hooks: [{ type: "command", command: "bun", args: [answerLog] }] }],
+    };
     if (!argv.length) {
-      const d = spawnSync(process.execPath, [watch, "--prompt", "--platforms", platforms], { encoding: "utf8", stdio: ["ignore", "pipe", "inherit"] });
+      const d = spawnSync(process.execPath, [watch, "--prompt", "--platforms", platforms], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] });
       const prompt = (d.stdout ?? "").trim();
       if (prompt) argv.push(prompt);
     }

@@ -36,6 +36,12 @@ bad; run -c; ok 只Discord不相容 "PWD=$SEC -c $OFF " "$args"
 bad; set_on true true; run --settings '{"model":"sonnet"}'; ok 停用設定併入使用者settings '{"model":"sonnet","enabledPlugins":{"discord@claude-plugins-official":false}}' "$(grep -A1 -x -- --settings "$W/out" | tail -1)"; ok 只有一份settings 1 "$(grep -cx -- --settings "$W/out")"
 good; set_on true false; h=$(sha256sum "$W/p/server.ts"); run; ok 只Telegram "PWD=$SEC --channels $TGC " "$args"; ok 只Telegram不碰補丁 "$h" "$(sha256sum "$W/p/server.ts")"
 ok Telegram.stdin補不回只警告 1 "$(grep -c 'stdin 補丁補不回' "$W/err")"
+# 定時彙報：有設定檔就一律掛兩支 hook，三用途全關時不帶初始 prompt；啟用後不帶參數才帶
+mkdir -p "$SEC/configs"; printf 'DIGEST_DAYS=1-7\nDIGEST_HOURS=00:00-24:00\nDIGEST_TZ=Asia/Taipei\n' > "$SEC/configs/digest.env"; set_on true false; run
+ok 彙報全關仍掛hook "1:Stop PostToolUse" "$(sed -n 2p "$W/out" | grep -c -- --settings):$(sed -n 3p "$W/out" | grep -o '"Stop"\|"PostToolUse"' | tr -d '"' | tr '\n' ' ' | sed 's/ $//')"
+printf 'DIGEST_ENABLED=1\nDIGEST_AT=09:00\n' >> "$SEC/configs/digest.env"; run; ok 彙報啟用帶prompt 1 "$(sed -n 2p "$W/out" | grep -c '^定時彙報已啟用')"
+run -c; ok 彙報帶參數不帶prompt "-c" "$(sed -n 2p "$W/out")"
+rm -r "$SEC/configs"; run; ok 無彙報設定不掛hook "PWD=$SEC --channels $TGC " "$args"
 set_on false false; run x; ok 皆無 "PWD=$SEC x " "$args"; ok 皆無.提示 1 "$(grep -c '未啟用任何' "$W/err")"
 rm "$SEC/.claude/settings.json"; run; ok 無設定檔 "PWD=$SEC " "$args"
 echo '{壞' > "$SEC/.claude/settings.json"; run; ok 壞設定 "2:" "$rc:$args"
@@ -107,7 +113,7 @@ set_on true false; run; ok 既有session不同平台不擋 "PWD=$SEC --channels 
 noproc; set_on true true
 # 選版：另一份啟動器版本較高就由它接手；已接手者不再轉交
 CS=$W/c-ai-team/skills/c-ai-team/scripts; mkdir -p "$CS"; cp "$HERE/../scripts/im-lib.ts" "$CS/"
-sed 's/^const LAUNCHER_VERSION = 4;$/const LAUNCHER_VERSION = 9; console.error("HANDOFF");/' "$HERE/../scripts/launch.ts" > "$CS/launch.ts"
+sed 's/^const LAUNCHER_VERSION = 5;$/const LAUNCHER_VERSION = 9; console.error("HANDOFF");/' "$HERE/../scripts/launch.ts" > "$CS/launch.ts"
 inst "\"a-ai-team@x\":[{\"installPath\":\"$W/a-ai-team\"}]" "\"c-ai-team@x\":[{\"installPath\":\"$W/c-ai-team\"}]"; set_on true false
 run; ok 選版.較高者接手 "1:PWD=$SEC --channels $TGC " "$(grep -c HANDOFF "$W/err"):$args"
 MH_IM_LAUNCHER_HANDOFF=1 run; ok 選版.已接手不轉交 0 "$(grep -c HANDOFF "$W/err")"

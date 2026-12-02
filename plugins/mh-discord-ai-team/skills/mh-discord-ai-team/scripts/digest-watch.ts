@@ -216,7 +216,7 @@ function files(dir: string, ext: string): string[] {
   return out;
 }
 
-// requestRecords — 請求紀錄：平台（缺欄的舊檔視為 telegram）、身分、狀態、彙報欄、請求方 user ID
+// requestRecords — 請求紀錄：平台、身分、狀態、彙報欄、請求方 user ID
 export function requestRecords(dir = REQ_DIR) {
   return files(dir, ".md").flatMap(p => {
     let md: string;

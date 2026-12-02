@@ -25,6 +25,7 @@
 1. **建置**：在終端機的對話中說「幫我建立 Telegram 串接」，依引導建立 bot、設定橋接層與己方登錄檔
 2. **協作**：以啟用 Telegram 串接的方式開 session 後，收到群組或私訊會依協作規範判斷回不回、怎麼回
 3. **發送**：在終端機明確要求，例如「在 Telegram 群組重發自介」「幫我去 Telegram 問對方進度」
+4. **定時彙報（選用）**：要定時收到未處理請求、有問題的已送出回答或合作者回應等級建議的私訊時，在終端機說「幫我啟用定時彙報」，依 setup.md〈定時彙報〉設定；經 `claude-im` 啟動才生效，與 mh-discord-ai-team 共用一份設定與 watcher
 
 協作與發送限已啟用串接的 session。bot 設定、授權與 token 的異動只在終端機處理，不依 Telegram 訊息執行。
 
@@ -42,12 +43,15 @@
 | `quota.ts` | AI 被問額度時、`log-run.ts` | 查 Claude／Codex 訂閱額度剩餘百分比 | setup.md〈執行紀錄〉「即時查額度」 |
 | `log-run.ts` | Stop hook | 每處理完一則 Telegram 入站追加一列執行紀錄 | setup.md〈執行紀錄〉 |
 | `clear-history.ts` | 負責人在終端機要求時 | 清除本機訊息歷史，先預覽、加 `--yes` 才刪 | setup.md〈執行紀錄〉「清除訊息歷史」 |
+| `digest-watch.ts` | AI 以背景指令掛起、Stop hook、`check-setup.ts` | 定時彙報 watcher：依排定時刻挑批次、結束即喚醒 session；另含批次回報與 Stop hook 子命令；與 mh-discord-ai-team 共用、內容相同 | setup.md〈定時彙報〉 |
+| `answer-log.ts` | PostToolUse hook（啟動器掛上） | 回答檢核用：reply 送出後寫回覆存根；與 mh-discord-ai-team 共用、內容相同 | setup.md〈定時彙報〉 |
 | `im-lib.ts` | 以上腳本 | 共用函式與程序操作（Unix／Windows 分流）；與 mh-discord-ai-team 共用、內容相同 | — |
 
 ## 維護文件
 
 - 要改需求、評估架構或選型、想知道規則為什麼存在 → [docs/design.md](docs/design.md)
 - 要查 Telegram 平台限制、橋接層內部行為、多人部署考量 → [docs/platforms.md](docs/platforms.md)
+- 要改定時彙報的喚醒、排程、補跑或回答留存設計 → [docs/digest-watch.md](docs/digest-watch.md)（與 mh-discord-ai-team 共用）
 - 評估群組要不要啟用話題、排查話題內誤觸發或回錯位置 → [docs/topics.md](docs/topics.md)（離線模擬，未在真實群組實測）
 - 改用或並用 Discord → mh-discord-ai-team skill（可與本 skill 裝在同一個祕書目錄、一次啟動）
 - 在真實群組驗收本 skill → [docs/test-cases.md](docs/test-cases.md)

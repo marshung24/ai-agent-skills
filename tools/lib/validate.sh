@@ -50,11 +50,11 @@ do_validate() {
     printf '  ✗ 這些 skill 沒有 marketplace entry，使用者裝不到：%s\n' "${missing% }" >&2; FAILED=1
   fi
 
-  # IM 統一啟動器、共用函式與額度查詢：每個 *-ai-team skill 各帶一份，版本號相同而內容不同時，接手的那份行為不可預期
+  # IM 統一啟動器、共用函式、額度查詢與定時彙報：每個 *-ai-team skill 各帶一份，版本號相同而內容不同時，接手的那份行為不可預期
   local first="" f n diff_launch=""
-  for n in launch.ts im-lib.ts quota.ts; do
+  for n in scripts/launch.ts scripts/im-lib.ts scripts/quota.ts scripts/digest-watch.ts scripts/answer-log.ts assets/digest.env; do
     first=""
-    for f in "$REPO_ROOT"/plugins/*-ai-team/skills/*-ai-team/scripts/"$n"; do
+    for f in "$REPO_ROOT"/plugins/*-ai-team/skills/*-ai-team/"$n"; do
       [ -f "$f" ] || continue
       if [ -z "$first" ]; then first="$f"; else cmp -s "$first" "$f" || diff_launch+="${f#"$REPO_ROOT"/} "; fi
     done

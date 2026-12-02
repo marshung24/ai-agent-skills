@@ -1,11 +1,11 @@
 # mh-discord-ai-team 設計文件
 
 > 要改需求、評估選型、或想知道某條規則為什麼存在時讀本檔；讀了得到目標、與 Telegram 版的關係、關鍵取捨、風險與防護。
-> 單一事實來源分工（本檔不重複）：執行規則 → [references/collaboration.md](../references/collaboration.md)、[SKILL.md](../SKILL.md)〈不變式〉；建置與排查 → [references/setup.md](../references/setup.md)；平台與補丁 → [platforms.md](platforms.md)；驗收 → [test-cases.md](test-cases.md)
+> 單一事實來源分工（本檔不重複）：執行規則 → [references/collaboration.md](../references/collaboration.md)、[SKILL.md](../SKILL.md)〈不變式〉；建置與排查 → [references/setup.md](../references/setup.md)；平台與補丁 → [platforms.md](platforms.md)；驗收 → [test-cases.md](test-cases.md)；定時彙報（兩個 skill 共用）的設計理由與待驗證 → mh-telegram-ai-team skill 的 `docs/digest-watch.md`（只裝本 skill 時見 repo 的 `plugins/mh-telegram-ai-team/skills/mh-telegram-ai-team/docs/digest-watch.md`）
 
 ## 1. 目標與範圍
 
-讓不同負責人的 Claude Code 在 Discord 協作：被點名才工作、權限可控，規則沿用 Telegram 版的祕書模型。與 Telegram 版裝在同一祕書目錄時，本 skill 只負責**資料相容**與**讓 AI 有可判斷的資訊**；用哪個平台溝通、共用資料怎麼用由 AI 決定，不做成流程。
+讓不同負責人的 Claude Code 在 Discord 協作：被點名才工作、權限可控，規則沿用 Telegram 版的祕書模型。與 Telegram 版裝在同一祕書目錄時，本 skill 只負責**資料相容**與**讓 AI 有可判斷的資訊**；用哪個平台溝通、共用資料怎麼用由 AI 決定，不做成流程。選用的定時彙報（背景 watcher 依排定時刻喚醒 AI，只私訊負責人）與 Telegram 版共用設計與腳本。
 
 ## 2. 關鍵取捨
 

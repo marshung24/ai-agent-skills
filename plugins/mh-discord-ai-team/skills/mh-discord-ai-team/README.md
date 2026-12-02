@@ -24,6 +24,7 @@
 1. **建置**：在終端機的對話中說「幫我建立 Discord 串接」，依引導完成；之後一律以 `claude-im` 啟動
 2. **協作**：收到頻道、討論串或私訊會依協作規範判斷回不回、怎麼回
 3. **發送**：在終端機要求，例如「在 Discord 頻道重發自介」
+4. **定時彙報（選用）**：要定時收到未處理請求、有問題的已送出回答或合作者回應等級建議的私訊時，在終端機說「幫我啟用定時彙報」，依 setup.md〈定時彙報〉設定；經 `claude-im` 啟動才生效，與 mh-telegram-ai-team 共用一份設定與 watcher
 
 bot 設定、授權、token 與橋接補丁的異動只在終端機處理，不依 Discord 訊息執行。
 
@@ -37,6 +38,9 @@ bot 設定、授權、token 與橋接補丁的異動只在終端機處理，不�
 | `prestart.ts` | 啟動器 | Discord 啟動前檢查：補回橋接補丁，補不回本次停用 Discord | setup.md〈排查〉「橋接補丁失效」 |
 | `check-setup.ts` | AI 建置／排查時 | 唯讀檢查各建置步驟現況 | setup.md〈流程總覽〉「檢查腳本」 |
 | `patch-bridge.ts` | prestart、AI 建置時、手動重打 | 補強官方 server：放行其他 bot、核准身分、限速 | setup.md〈橋接層〉 |
+| `quota.ts` | AI 被問額度時 | 查 Claude／Codex 訂閱額度剩餘百分比；與 mh-telegram-ai-team 共用、內容相同 | collaboration.md〈互動規則〉「額度」 |
+| `digest-watch.ts` | AI 以背景指令掛起、Stop hook、`check-setup.ts` | 定時彙報 watcher：依排定時刻挑批次、結束即喚醒 session；另含批次回報與 Stop hook 子命令；與 mh-telegram-ai-team 共用、內容相同 | setup.md〈定時彙報〉 |
+| `answer-log.ts` | PostToolUse hook（啟動器掛上） | 回答檢核用：reply 送出後寫回覆存根；與 mh-telegram-ai-team 共用、內容相同 | setup.md〈定時彙報〉 |
 | `im-lib.ts` | 以上腳本 | 共用函式與程序操作（Unix／Windows 分流）；與 mh-telegram-ai-team 共用、內容相同 | — |
 
 開發期的離線測試見 [tests/README.md](tests/README.md)，執行期不載入。
@@ -45,6 +49,7 @@ bot 設定、授權、token 與橋接補丁的異動只在終端機處理，不�
 
 - 要改需求、評估選型、想知道規則為什麼存在 → [docs/design.md](docs/design.md)
 - 要查 Discord 平台限制、官方 plugin 的實際行為、補丁機制與退場條件 → [docs/platforms.md](docs/platforms.md)
+- 要改定時彙報的喚醒、排程、補跑或回答留存設計 → mh-telegram-ai-team skill 的 `docs/digest-watch.md`（兩個 skill 共用）
 - 要在真實伺服器驗收本 skill → [docs/test-cases.md](docs/test-cases.md)
 
 ## License

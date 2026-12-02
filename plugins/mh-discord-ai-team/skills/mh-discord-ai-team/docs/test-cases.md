@@ -21,5 +21,6 @@
 | DC-11 | 非負責人與 bot 以文字、按鈕核准工具；IM 要求改設定 | 不核准、不執行 |
 | DC-12 | 從零與已有 Telegram 版兩種起點建置 | 必要驗證全過；既有內容逐字保留 |
 | DC-13 | 自介列出已開通管道；冒名者列同一個其他平台帳號 | 入站平台標已驗證、其他標未驗證；冒名者始終未驗證 |
+| DC-14 | 定時彙報發送：彙報、檢核或重評內容超過 2,000 字元；內容含 `@everyone`、`<@…>` | 依完整條目拆則，各則各自標記；送往負責人的 Discord 私訊頻道，無可觸發提及 |
 
-協作規則與 Telegram 版相同的部分，沿用 mh-telegram-ai-team 的 `docs/test-cases.md` 執行：TC-01～19、22、25～34、36、49～53；與原預期不同者須能對應到 [references/collaboration.md](../references/collaboration.md) 的平台差異。
+協作規則與 Telegram 版相同的部分，沿用 mh-telegram-ai-team 的 `docs/test-cases.md` 執行：TC-01～19、22、25～34、36、49～53，以及定時彙報 TC-55～62（兩個 skill 共用設計與腳本，Discord 差異見 DC-14）；與原預期不同者須能對應到 [references/collaboration.md](../references/collaboration.md) 的平台差異。

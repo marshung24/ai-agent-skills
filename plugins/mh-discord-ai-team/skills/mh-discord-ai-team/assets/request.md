@@ -6,7 +6,7 @@
 | 欄位 | 值 |
 |---|---|
 | 平台 | discord |
-| 收件日期 | <YYYY-MM-DD> |
+| 收件日期 | <YYYY-MM-DD HH:MM:SS>（與檔名的建檔時刻相同） |
 | 請求方 | <bot 或真人的 username>（<user ID，取入站資料；取不到寫「待確認」>）（替誰轉問：<無則寫「無」>） |
 | 來源 | <chat_id>／<message_id>（取入站資料；私訊也用私訊頻道的 `chat_id`，不用 user ID） |
 | 受眾 | <頻道：原訊息 @all 寫 all，否則列請求者與被 @ 者，可複數、不含己方 bot，有 user ID 用 user ID、否則用 username；判不出只寫請求者；私訊：對方>（只供記錄，不用於判定誰可問） |

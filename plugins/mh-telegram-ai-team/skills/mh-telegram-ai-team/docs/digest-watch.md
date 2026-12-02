@@ -27,7 +27,7 @@
 | 一支 watcher；到期、重試、停止都以「用途＋平台」為單位 | 每平台一支 watcher | 兩者仍共用同一份設定與程式，拆開換不到隔離，只多一個常駐程序與鎖 |
 | 單一設定檔，用途分組各自驗證，某組不合法只停該用途 | 每用途一個設定檔 | 時段與時區共用；分組驗證已足以隔離錯誤 |
 | 呈報與運作紀錄（log）和通知狀態分開；log 寫不進只警告 | 以 log 判定是否已通知 | log 供人查，狀態以紀錄本身為準；log 失敗不該擋通知 |
-| 回答由 PostToolUse hook 在 reply 成功後自動存根，提問依 `reply_to` 從 transcript 的原始入站標籤精確配對 | 原回合由 AI 自行記錄；背景回合查 Discord 歷史；讀 Telegram `messages.db` | AI 自記會漏；Discord 歷史只到最近 100 則且限觸發聊天室；`messages.db` 只有 Telegram 有 |
+| 回答由 PostToolUse hook 在 reply 成功後自動存根，提問依 `reply_to` 從 transcript 的原始入站標籤精確配對，只採該平台 channel 送進的紀錄（回合開始前的 user 訊息與回合中途併入的 `queued_command`，皆驗 `origin`） | 原回合由 AI 自行記錄；背景回合查 Discord 歷史；讀 Telegram `messages.db` | AI 自記會漏；Discord 歷史只到最近 100 則且限觸發聊天室；`messages.db` 只有 Telegram 有 |
 | 等級重評的對象是既有回應等級（討論／只收件），只產建議；證據累計未達門檻（預設 20 筆）不評 | 另造信用等級；自動升降 | 新等級沒有消費者；證據太少時建議沒有代表性；可靠度不等於該升級（回應等級也代表負責人願意投入多少互動）；背景改寫 `AGENTS.md` 等於自動調整授權 |
 | 同一批失敗 3 次停止，下一個排定時刻自動恢復；連續停止 3 次後只能手動恢復；整批成功以 `--complete` 明確回報才歸零 | 停止後只能手動恢復；以批次檔消失判定成功 | 停止當下 AI 不會被叫醒、失敗的多半正是發送路徑，負責人可能不知道已停止；暫時性問題可自癒，永久性問題的喚醒有上界（每「用途＋平台」最多 3 批 × 3 次）；批次檔消失分不出成功或被人刪 |
 | AI 被叫醒先重新掛起 watcher 再處理；交出的批次記交出時間，30 分鐘未 `--complete`／`--fail`／`--defer` 算一次失敗 | 處理完才重新掛起 | 處理中斷（出錯、被打斷、對話壓縮）時 watcher 不會消失，批次也會自己回來，不靠 AI 記得收尾 |
@@ -49,4 +49,4 @@
 - **待驗證**（真實 session 尚未實測）：
   - Claude 依初始 prompt 掛起 watcher；背景指令結束時叫醒閒置 session（本機已觀測，官方文件只對 `-p` 寫明）。官方文件寫明本機互動 session 的背景指令沒有時間上限，但 session 結束、`--resume`／`--continue` 後不恢復，且輸出超過 5 GB 會被終止
   - PostToolUse 在 channel 回合是否對兩平台的 reply 工具觸發；以 `--settings` 帶入的 hooks 是否與祕書目錄 `.claude/settings.json` 合併生效
-  - transcript 格式屬 Claude Code 內部、可能變動。以本機歷史 transcript 的有限樣本觀測，帶 `reply_to` 的回覆都配對得到原始入站；回傳格式 `sent (id: …)`／`sent N parts (ids: …)` 已對照兩平台 server 原始碼
+  - transcript 格式屬 Claude Code 內部、可能變動。以本機歷史 transcript 與 Claude Code 2.1.334 觀測：channel 入站帶 `origin.kind=channel` 與 `server`，回合中途才到者記為 `queued_command` 附件；回傳格式 `sent (id: …)`／`sent N parts (ids: …)` 已對照兩平台 server 原始碼

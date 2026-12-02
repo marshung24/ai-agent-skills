@@ -33,7 +33,7 @@ bad; run --resume x; ok 兩者不相容 "PWD=$SEC --resume x $OFF --channels $TG
 inst "$REAL"; run; ok 官方Discord未安裝 "PWD=$SEC $OFF --channels $TGC " "$args"
 inst "$REAL" "$OFFI"; good; set_on false true; run; ok 只Discord "PWD=$SEC --channels $DCC " "$args"; ok 只Discord.不跑Telegram檢查 0 "$(grep -c 'Telegram' "$W/err")"
 bad; run -c; ok 只Discord不相容 "PWD=$SEC -c $OFF " "$args"
-bad; set_on true true; run --settings '{"model":"sonnet"}'; ok 停用設定排最後 '{"enabledPlugins":{"discord@claude-plugins-official":false}}' "$(grep -A1 -x -- --settings "$W/out" | tail -1)"
+bad; set_on true true; run --settings '{"model":"sonnet"}'; ok 停用設定併入使用者settings '{"model":"sonnet","enabledPlugins":{"discord@claude-plugins-official":false}}' "$(grep -A1 -x -- --settings "$W/out" | tail -1)"; ok 只有一份settings 1 "$(grep -cx -- --settings "$W/out")"
 good; set_on true false; h=$(sha256sum "$W/p/server.ts"); run; ok 只Telegram "PWD=$SEC --channels $TGC " "$args"; ok 只Telegram不碰補丁 "$h" "$(sha256sum "$W/p/server.ts")"
 ok Telegram.stdin補不回只警告 1 "$(grep -c 'stdin 補丁補不回' "$W/err")"
 set_on false false; run x; ok 皆無 "PWD=$SEC x " "$args"; ok 皆無.提示 1 "$(grep -c '未啟用任何' "$W/err")"
@@ -95,6 +95,8 @@ stub "$W/a-ai-team" telegram@claude-plugins-official; stub "$W/b-ai-team" discor
 inst "\"a-ai-team@x\":[{\"installPath\":\"$W/a-ai-team\"}]" "\"b-ai-team@x\":[{\"installPath\":\"$W/b-ai-team\"}]"; set_on true true
 run; ok 假.皆0 "PWD=$SEC --channels $TGC $DCC " "$args"
 STUB_RC=10 run; ok 假.10皆停用 '--settings {"enabledPlugins":{"telegram@claude-plugins-official":false,"discord@claude-plugins-official":false}}' "$(sed -n '2,3p' "$W/out" | tr '\n' ' ' | sed 's/ $//')"
+STUB_RC=10 run --settings '{"permissions":{"deny":["Edit(x)"]},"enabledPlugins":{"y@z":true}}'; ok 假.合併使用者settings '--settings {"permissions":{"deny":["Edit(x)"]},"enabledPlugins":{"y@z":true,"telegram@claude-plugins-official":false,"discord@claude-plugins-official":false}}' "$(sed -n '2,3p' "$W/out" | tr '\n' ' ' | sed 's/ $//')"
+STUB_RC=10 run --settings '{bad'; ok 假.使用者settings無法解析不啟動 2 "$rc"
 STUB_RC=99 run; ok 假.異常視同停用 2 "$(grep -c 'prestart 異常（結束碼 99）' "$W/err")"
 STUB_CONTRACT=1 run; ok 假.契約不符只警告 2 "$(grep -c '契約版本與啟動器不符' "$W/err")"; ok 假.契約不符照常帶起 "PWD=$SEC --channels $TGC $DCC " "$args"
 STUB_CONTRACT=1 STUB_RC=10 run; ok 假.契約不符帶不起才停用 0 "$(grep -c -- --channels "$W/out")"
@@ -105,7 +107,7 @@ set_on true false; run; ok 既有session不同平台不擋 "PWD=$SEC --channels 
 noproc; set_on true true
 # 選版：另一份啟動器版本較高就由它接手；已接手者不再轉交
 CS=$W/c-ai-team/skills/c-ai-team/scripts; mkdir -p "$CS"; cp "$HERE/../scripts/im-lib.ts" "$CS/"
-sed 's/^const LAUNCHER_VERSION = 3;$/const LAUNCHER_VERSION = 9; console.error("HANDOFF");/' "$HERE/../scripts/launch.ts" > "$CS/launch.ts"
+sed 's/^const LAUNCHER_VERSION = 4;$/const LAUNCHER_VERSION = 9; console.error("HANDOFF");/' "$HERE/../scripts/launch.ts" > "$CS/launch.ts"
 inst "\"a-ai-team@x\":[{\"installPath\":\"$W/a-ai-team\"}]" "\"c-ai-team@x\":[{\"installPath\":\"$W/c-ai-team\"}]"; set_on true false
 run; ok 選版.較高者接手 "1:PWD=$SEC --channels $TGC " "$(grep -c HANDOFF "$W/err"):$args"
 MH_IM_LAUNCHER_HANDOFF=1 run; ok 選版.已接手不轉交 0 "$(grep -c HANDOFF "$W/err")"

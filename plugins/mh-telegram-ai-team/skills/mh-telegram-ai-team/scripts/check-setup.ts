@@ -18,6 +18,7 @@ import {
   readJson, realDir, registryFiles, report, usageOf, versionCompare, WIN_PERM_SKIP,
   SECRETARY_DIR,
 } from "./im-lib.ts";
+import { digestStatus } from "./digest-watch.ts";
 
 let offline = false;
 const a = process.argv[2];
@@ -290,6 +291,8 @@ if (Object.keys(readJson(join(HOME, ".claude", "mcp-needs-auth-cache.json")) ?? 
   say("WARN", "11.驗證", "MCP 失敗快取有 telegram 項，15 分鐘內會被略過");
 }
 
+// 步驟 4.5 定時彙報（選用）：設定是否合法、啟用哪些用途、有無已停止者
+for (const [st, msg] of digestStatus()) say(st, "4.定時彙報", msg);
 // 步驟 14 拒寫設定（setup.md〈拒寫設定〉）：建議項，未設只 INFO；只認 Edit／Write 類規則含檔名，Bash 寫入無法靜態判定
 if (secOk) {
   const deny = [join(SEC_DIR, ".claude", "settings.json"), join(SEC_DIR, ".claude", "settings.local.json"), join(HOME, ".claude", "settings.json")]

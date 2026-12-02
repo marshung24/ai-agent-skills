@@ -18,6 +18,7 @@ import {
   procAgeSec, procCwd, readJson, realDir, registryFiles, report, usageOf, WIN_PERM_SKIP,
   SECRETARY_DIR,
 } from "./im-lib.ts";
+import { digestStatus } from "./digest-watch.ts";
 
 let offline = false;
 const a = process.argv[2];
@@ -223,6 +224,8 @@ if (!procs) {
     else if (live > 0) say("PASS", "10.驗證", "執行中的 Discord server 為目前版本且晚於補丁");
   }
 }
+// 步驟 4.5 定時彙報（選用）：設定是否合法、啟用哪些用途、有無已停止者
+for (const [st, msg] of digestStatus()) say(st, "4.定時彙報", msg);
 // token 應只在 .env；export 到 shell 會被所有子行程繼承
 const dcEnv = Object.keys(process.env).filter(k => k.startsWith("DISCORD_"));
 if (dcEnv.length) say("FAIL", "10.驗證", `目前 shell 有 DISCORD_ 環境變數：${dcEnv.join("、")}（請使用者自行移除）`);

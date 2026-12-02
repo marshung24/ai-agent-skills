@@ -8,6 +8,7 @@
 
 - 流程總覽
 - 祕書目錄
+- 定時彙報
 - 瀏覽器協作
 - 帳號與 bot
 - bot 參數
@@ -42,6 +43,7 @@
 | 4.2 | 指令檔與執行期授權 | AI | `AGENTS.md`＝〈祕書目錄〉「指令檔載入規則」（須含 `data/` 宣告）＋assets/agents-policy.md 三段（缺段才寫）；`CLAUDE.md` 一行 `@AGENTS.md`；未知授權寫「未設定」 | 否 | 寫不進 → ⚠️ 並給內容請使用者貼 |
 | 4.3 | 啟動入口 | AI | `claude-im`，依〈祕書目錄〉「啟動」依 shell 選一行；與 mh-discord-ai-team 共用同一份定義 | 已有同名且內容不同才問；改時刪掉舊行（含 alias）再加，🚫 並存 | — |
 | 4.4 | 交接檔 | AI | `HANDOFF.md` 內容依〈祕書目錄〉「交接」，不含 token 與 ID | 否 | — |
+| 4.5 | 定時彙報 | — | 預設不設；負責人要求才依〈定時彙報〉複製 `assets/digest.env` 並開啟指定用途，`check-setup.ts` 檢查設定是否合法 | 否 | ⏭️ |
 | 5.1 | 前置工具 | AI | `bun` 必要；`git` 供安裝強化版；缺的依 1.2 直接補裝 | 否 | `bun` 裝不了 → 擋 5.2 起；其餘 → ⚠️ 未檢查 |
 | 5.2 | 官方 plugin | AI | 已安裝 | 否 | 失敗 → 擋相依項，依〈排查〉 |
 | 5.3 | 強化版 | AI | 1.2 已同意，已套用 | 否 | 失敗或不同意 → 明示本 skill 必要能力未就緒，擋相依項 |
@@ -133,6 +135,17 @@
   - 收到他方【自我介紹】或職責更新【公告】時 → 依 mh-telegram-ai-team skill〈回應等級〉〈認識與更新〉更新同檔
   ```
 - **檢查**：`check-setup.ts` 與啟動器 `claude-im` 都以 `MH_IM_SECRETARY_DIR`（預設 `~/secretary`）為祕書目錄
+
+## 定時彙報
+
+選用，只支援 Claude Code，經 `claude-im` 啟動才生效：要定時向負責人私訊未處理請求（請求彙報）、有問題的已送出回答（回答檢核）或合作者回應等級的調整建議（等級重評）時讀本節，讀了得到設定檔格式、啟動方式與資料位置；處理與發送規則見 collaboration-flows.md〈定時彙報〉，可報什麼見 collaboration.md〈揭露邊界〉「負責人定時彙報」。兩平台共用一份設定與一支 watcher，資料與狀態按平台分開。
+
+- **設定檔**：`<祕書目錄>/configs/digest.env`，`KEY=VALUE`；只在終端機改，🚫 不依 IM 訊息修改。由 [assets/digest.env](../assets/digest.env) 複製（各項格式、預設與驗證規則寫在範本註解），三個用途的開關預設為 `0`，負責人要哪個才改成 `1`；已有此檔時只補缺的鍵，🚫 不覆寫既有值。共用區（時段、時區、運作紀錄）不合法時整個不啟動，某用途不合法只停該用途
+- **啟動**：`claude-im` 依本次接上的平台處理，hook 都以 `--settings` 掛上、不需另寫設定檔：任一用途啟用時掛 Stop hook（`digest-watch.ts --stop-hook`：回合結束時 watcher 不在就擋下並要求 AI 掛起；hook 觸發的續跑回合不再擋）；啟用回答檢核時另掛回覆存根 hook（`scripts/answer-log.ts`，PostToolUse，比對兩平台的 reply 工具）；不帶參數啟動時另帶初始 prompt（含積壓摘要），接收 session 依它以背景指令執行 `scripts/digest-watch.ts --watch --platforms <平台>`。帶參數啟動，或以 `claude-im --resume`／`--continue` 接回 session（背景指令不隨 session 恢復）時沒有初始 prompt，由 Stop hook 在第一個回合結束時要求掛起；直接下 `claude` 時 hook 與 watcher 都沒有。`claude-im` 另為 session 設 `CLAUDE_CODE_DISABLE_BG_SHELL_PRESSURE_REAP=1`，免長時間閒置的 watcher 在記憶體吃緊時被終止
+- **時刻與補跑**：排定時刻已過、且晚於該用途該平台上次執行即到期；錯過的時刻（含 session 未開）在下次檢查合併補跑一次，watcher 啟動時立即檢查
+- **檢查設定**：`bun <skill 目錄>/scripts/digest-watch.ts --prompt --platforms telegram`，有印出 prompt 即已啟用；共用區不合法時結束碼 2，某用途不合法時在 stderr 列出並停用該用途
+- **資料位置**（資料目錄下）：回覆存根 `answers/<平台>/<chat_id>/`；批次檔 `backlog/.digest-batch.<平台>.json`；鎖檔、各「用途:平台」上次執行與停止狀態 `backlog/.digest-watch.lock`、`backlog/.digest-seen.json`；重評紀錄 `backlog/.trust-review.json`；三種紀錄依上方路徑設定。過期紀錄與存根由 watcher 每日清理，只刪檔名樣式相符的一般檔
+- **停止與恢復**：同一批失敗 3 次即停止該用途在該平台的處理（其他照常）；出現下一個排定時刻時自動恢復並重試，連續停止 3 次後不再自動恢復，整批成功才歸零。排除原因後可執行 `bun <skill 目錄>/scripts/digest-watch.ts --resume` 立即恢復（清除全部停止狀態與次數）。停止狀態列在啟動時的積壓摘要與 `check-setup.ts`
 
 ## 瀏覽器協作
 

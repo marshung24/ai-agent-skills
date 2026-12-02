@@ -12,7 +12,7 @@ import { constants } from "node:os";
 import { join, resolve } from "node:path";
 import { alive, cliArgv, HOME, installed, SECRETARY_DIR, IS_WIN, isClaudeCli, listProcs, procStart, terminate } from "./im-lib.ts";
 
-const LAUNCHER_VERSION = 3;
+const LAUNCHER_VERSION = 4;
 const PRESTART_CONTRACT = 2;
 
 // skillDirs — 已安裝的 *-ai-team skill：[skill 名稱, skill 目錄]
@@ -44,6 +44,17 @@ function readLine(): string {
   return s.trim();
 }
 
+// mergeSettings — 使用者設定加上啟動器的：enabledPlugins 逐鍵合併（啟動器的停用優先）、hooks 同事件的陣列相接，其餘保留使用者的
+export function mergeSettings(user: any, ours: any): any {
+  const out = { ...user };
+  if (ours.enabledPlugins) out.enabledPlugins = { ...(user.enabledPlugins ?? {}), ...ours.enabledPlugins };
+  if (ours.hooks) {
+    out.hooks = { ...(user.hooks ?? {}) };
+    for (const [ev, list] of Object.entries(ours.hooks)) out.hooks[ev] = [...(Array.isArray(user.hooks?.[ev]) ? user.hooks[ev] : []), ...(list as unknown[])];
+  }
+  return out;
+}
+
 async function main(): Promise<number> {
   // 選版：交給版本較高的一份，接手標記避免來回轉交
   if (!process.env.MH_IM_LAUNCHER_HANDOFF) {
@@ -54,7 +65,7 @@ async function main(): Promise<number> {
   const claudeArgv = cliArgv("claude", []);
   if (!claudeArgv) { console.error("缺 claude（或無法解析 Windows 的 claude.cmd 入口）"); return 127; }
 
-  const secDir = SECRETARY_DIR;
+  const secDir = SECRETARY_DIR, userCwd = process.cwd();
   try { process.chdir(secDir); } catch { console.error(`祕書目錄不存在：${secDir}`); return 2; }
 
   // 已啟用的平台：沒有設定檔視為都沒啟用，壞掉的設定檔不猜
@@ -118,14 +129,44 @@ async function main(): Promise<number> {
     if (left.length) { console.error(`PID ${left.join(" ")} 10 秒內未結束，未啟動；請手動結束後再執行 claude-im`); return 3; }
   }
 
-  // 使用者參數放在 --channels 之前，避免被當成平台清單；停用設定放在其後，重複的 --settings 以最後一個為準
+  // 使用者參數放在 --channels 之前，避免被當成平台清單；停用與 hook 設定合成一個 --settings 放其後
   const argv = [...process.argv.slice(2)];
-  if (off.length) argv.push("--settings", JSON.stringify({ enabledPlugins: Object.fromEntries(off.map(k => [k, false])) }));
+  const settings: Record<string, unknown> = {};
+  if (off.length) settings.enabledPlugins = Object.fromEntries(off.map(k => [k, false]));
+  // 定時彙報：任一用途啟用時掛 Stop hook（watcher 不在就要求掛起）並在不帶參數時帶初始 prompt 讓首回合掛起；回答檢核另掛回覆存根 hook
+  const watch = join(import.meta.dir, "digest-watch.ts"), answerLog = join(import.meta.dir, "answer-log.ts");
+  // 只有 any 的檢查把 stderr 接到終端機，設定無效時啟動當下就看得到原因（只印一次）
+  const enabled = (k: string) => spawnSync(process.execPath, [watch, "--enabled", k], { stdio: ["ignore", "ignore", k === "any" ? "inherit" : "ignore"] }).status === 0;
+  if (channels.length && existsSync(watch) && existsSync(answerLog) && enabled("any")) {
+    const platforms = channels.map(c => c.replace(/^plugin:/, "").split("@")[0]).join(",");
+    const hooks: Record<string, unknown> = { Stop: [{ hooks: [{ type: "command", command: `bun ${JSON.stringify(watch)} --stop-hook --platforms ${platforms}` }] }] };
+    if (enabled("answers")) hooks.PostToolUse = [{ matcher: "^mcp__plugin_(discord|telegram)_[a-z]+__reply$", hooks: [{ type: "command", command: `bun ${JSON.stringify(answerLog)}` }] }];
+    settings.hooks = hooks;
+    if (!argv.length) {
+      const d = spawnSync(process.execPath, [watch, "--prompt", "--platforms", platforms], { encoding: "utf8", stdio: ["ignore", "pipe", "inherit"] });
+      const prompt = (d.stdout ?? "").trim();
+      if (prompt) argv.push(prompt);
+    }
+  }
+  if (Object.keys(settings).length) {
+    // 使用者自帶 --settings 時合併成一份（重複時只有最後一份生效，分開傳會蓋掉使用者的設定）
+    const i = argv.findIndex(a => a === "--settings" || a.startsWith("--settings="));
+    if (i < 0) argv.push("--settings", JSON.stringify(settings));
+    else {
+      const inline = argv[i].startsWith("--settings="), raw = inline ? argv[i].slice(11) : argv[i + 1];
+      let user: any;
+      try { user = JSON.parse(raw.trim().startsWith("{") ? raw : readFileSync(resolve(userCwd, raw), "utf8")); } catch {}
+      if (!user || typeof user !== "object" || Array.isArray(user)) { console.error(`--settings 無法解析，未啟動：${raw ?? "（缺值）"}`); return 2; }
+      argv.splice(i, inline ? 1 : 2, "--settings", JSON.stringify(mergeSettings(user, settings)));
+    }
+  }
   if (channels.length) argv.push("--channels", ...channels);
   else console.error("未啟用任何 IM 平台，以一般 session 啟動");
 
   // 帶起 claude：接管終端機，啟動器只等它結束；Ctrl+C 由 claude 處理，結束類訊號轉給它
-  const child = Bun.spawn([...claudeArgv, ...argv], { stdio: ["inherit", "inherit", "inherit"] });
+  // 定時彙報的 watcher 長時間閒置在背景，關掉記憶體壓力回收，免它在 session 閒置 30 分鐘後被終止
+  const env = existsSync(watch) && channels.length ? { ...process.env, CLAUDE_CODE_DISABLE_BG_SHELL_PRESSURE_REAP: "1" } : process.env;
+  const child = Bun.spawn([...claudeArgv, ...argv], { stdio: ["inherit", "inherit", "inherit"], env });
   process.on("SIGINT", () => {});
   for (const sig of ["SIGTERM", "SIGHUP"] as const) process.on(sig, () => child.kill(sig));
   const code = await child.exited;

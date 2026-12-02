@@ -150,6 +150,14 @@ describe.if(ISOLATED)("回覆存根 hook", () => {
     const s = JSON.parse(readFileSync(join(DATA, "answers/discord/5/81.json"), "utf8"));
     expect([s.question, s.askerId, s.messageIds, s.audit.status]).toEqual(["何時上線？", "42", ["81", "82"], "未檢核"]);
   });
+  test("存根遮蔽憑證樣式、權限 600", () => {
+    conf("AUDIT_ENABLED=1\nAUDIT_AT=09:00\n");
+    const t = transcript([{ type: "user", message: { content: tag("5", "78", "token: abc123 怎麼設定？") } }]);
+    run({ tool_name: "mcp__plugin_discord_discord__reply", tool_input: { chat_id: "5", text: "改用 sk-ABCDEFGHIJKLMNOP 即可", reply_to: "78" }, tool_response: [{ type: "text", text: "sent (id: 90)" }], transcript_path: t });
+    const f = join(DATA, "answers/discord/5/90.json"), s = JSON.parse(readFileSync(f, "utf8"));
+    expect([s.question, s.answer]).toEqual(["token: [已遮蔽] 怎麼設定？", "改用 [已遮蔽] 即可"]);
+    expect((require("node:fs").statSync(f).mode & 0o777).toString(8)).toBe("600");
+  });
   test("不記：收到！、送出失敗、負責人私訊、未啟用", () => {
     put("internal.md", "## 負責人\n\n| user ID | username | 暱稱 | Discord user ID | Discord username | Discord 私訊頻道 ID |\n|---|---|---|---|---|---|\n| 7 | @o | o | 99 | o | 500 |\n");
     conf("AUDIT_ENABLED=1\nAUDIT_AT=09:00\n");
@@ -268,8 +276,24 @@ describe.if(ISOLATED)("watch", () => {
     expect(watch("discord").stdout.toString()).toContain("platform=discord");
     expect(alive(old.pid)).toBe(false);
   }, 30_000);
-  test("一平台在等重試不擋另一平台；清理保留未通知的有問題存根", () => {
+  test("停用用途的未完成批次丟棄不交回；回答檢核停用時未檢核存根逾期也清", () => {
     conf("DIGEST_ENABLED=1\nDIGEST_AT=00:00\nAUDIT_STUB_KEEP_DAYS=1\n");
+    put("backlog/requests/1/a.md", request("1", "10", "| 狀態 | 未處理 |\n"));
+    put("backlog/.digest-batch.discord.json", JSON.stringify({ batchId: "a1", kind: "answers", platform: "discord", attempts: 0, items: [{ id: "x" }] }));
+    put("answers/telegram/5/1.json", JSON.stringify({ chatId: "5", messageIds: ["1"], sentAt: "2020-01-01T00:00:00Z", audit: { status: "未檢核" } }));
+    const out = watch("discord").stdout.toString();
+    expect(out).toContain("kind=requests platform=discord");
+    expect(existsSync(join(DATA, "answers/telegram/5/1.json"))).toBe(false);  // 未接上的平台也清
+  });
+  test("回答檢核設定不合法時，未通知的有問題存根逾期仍保留", () => {
+    conf("DIGEST_ENABLED=1\nDIGEST_AT=00:00\nAUDIT_ENABLED=1\nAUDIT_AT=bad\nAUDIT_STUB_KEEP_DAYS=1\n");
+    put("backlog/requests/1/a.md", request("1", "10", "| 狀態 | 未處理 |\n"));
+    put("answers/discord/5/1.json", JSON.stringify({ chatId: "5", messageIds: ["1"], sentAt: "2020-01-01T00:00:00Z", audit: { status: "有問題" } }));
+    watch("discord");
+    expect(existsSync(join(DATA, "answers/discord/5/1.json"))).toBe(true);
+  });
+  test("一平台在等重試不擋另一平台；清理保留未通知的有問題存根", () => {
+    conf("DIGEST_ENABLED=1\nDIGEST_AT=00:00\nAUDIT_ENABLED=1\nAUDIT_AT=00:00\nAUDIT_STUB_KEEP_DAYS=1\n");
     put("backlog/requests/1/a.md", request("1", "10", "| 狀態 | 未處理 |\n"));
     put("backlog/.digest-batch.telegram.json", JSON.stringify({ batchId: "x", kind: "requests", platform: "telegram", attempts: 1, items: [] }));
     const old = "2020-01-01T00:00:00Z";

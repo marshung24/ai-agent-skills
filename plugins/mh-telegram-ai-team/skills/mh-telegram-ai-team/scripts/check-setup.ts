@@ -67,10 +67,10 @@ if (!token) {
       say("PASS", "3.bot", `@${me.result?.username} id=${me.result?.id}`);
       // can_read_all_group_messages＝true 即隱私模式已關；BotFather 改設定後須重新進群才反映
       if (me.result?.can_read_all_group_messages === true) say("INFO", "3.bot", "隱私模式已關（收得到未 @ 的群組訊息）");
-      else say("INFO", "3.bot", "隱私模式開啟（只收 @ 與回覆）；要收錄上下文需 /setprivacy Disable 後重新進群");
+      else say("WARN", "3.bot", "隱私模式開啟（只收 @ 與回覆）；要收錄上下文需 /setprivacy Disable 後重新進群");
       // can_join_groups＝false 即 /setjoingroups 已關，他人無法拉此 bot 進群
       if (me.result?.can_join_groups === true) say("INFO", "3.bot", "允許加入群組");
-      else say("INFO", "3.bot", "不允許加入群組；要進群需 /setjoingroups Enable");
+      else say("WARN", "3.bot", "不允許加入群組；要進群需 /setjoingroups Enable");
     // 401 才確定是 token 問題；其他失敗（逾時、DNS）不判 FAIL
     } else if (me?.error_code === 401) {
       say("FAIL", "6.token", "token 無效或已 /revoke");

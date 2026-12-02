@@ -465,9 +465,10 @@ function main(): number {
     const today = zoned(c.tz, now).date;
     if (seen.lastClean !== today) {
       for (const l of [c.watcherLog, c.groups.requests.log, c.groups.answers.log]) for (const n of cleanLogs(c, l, now)) wlog(`清理 ${n}`);
-      for (const p of platforms) for (const a of answerStubs(p)) {
-        // 未檢核與「有問題但未通知」者不刪，免待通知項目被清掉
-        const st = a.s?.audit?.status, open = st === "未檢核" || (st === "有問題" && a.s?.audit?.notified !== true);
+      const stubPlatforms = (() => { try { return readdirSync(ANS_DIR); } catch { return []; } })();
+      for (const p of stubPlatforms) for (const a of answerStubs(p)) {
+        // 未檢核與「有問題但未通知」者不刪，免待通知項目被清掉；明確停用回答檢核才不再保留（設定不合法照樣保留）
+        const st = a.s?.audit?.status, open = (c.groups.answers.enabled || !!c.groups.answers.error) && (st === "未檢核" || (st === "有問題" && a.s?.audit?.notified !== true));
         if (!open && now - Date.parse(a.s?.sentAt ?? "") > c.groups.answers.stubKeep * DAY) try { unlinkSync(a.p); } catch {}
       }
       seen.lastClean = today; writeJsonFile(SEEN, seen);
@@ -480,6 +481,8 @@ function main(): number {
       const f = batchFile(p), b = readJsonFile(f, null);
       if (!b) continue;
       const key = `${b.kind}:${p}`;
+      // 該用途已停用（含設定不合法）：丟棄批次檔，不交回；項目狀態仍在紀錄裡，重新啟用後照常挑出
+      if (!c.groups[b.kind as Kind]?.enabled) { try { unlinkSync(f); } catch {} wlog(`丟棄 ${key}：用途已停用（batch=${b.batchId}）`); continue; }
       if ((b.attempts ?? 0) >= MAX_ATTEMPTS) {
         // 停止記當下的最近排定時刻，出現更新的時刻才自動恢復；連續停止次數另記，恢復時不清
         const g = c.groups[b.kind as Kind];

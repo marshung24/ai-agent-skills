@@ -5,7 +5,9 @@
 // 輸出：data/answers/<平台>/<chat_id>/<首則送出訊息 ID>.json；已存在不覆寫。stdout 不輸出，一律以 0 結束，失敗只在 stderr 警告
 // 不記：送出失敗、內文恰為「收到！」、送往負責人私訊；未啟用回答檢核（AUDIT_ENABLED≠1）時整支不做事
 //
-// 用法："hooks":{"PostToolUse":[{"matcher":"^mcp__plugin_(discord|telegram)_[a-z]+__reply$","hooks":[{"type":"command","command":"bun \"<本檔絕對路徑>\""}]}]}
+// 機敏值：提問與回答先遮蔽常見憑證樣式再存（redact）；樣式外的機敏內容無法保證遮蔽，存根只留本機、權限 600
+//
+// 用法："hooks":{"PostToolUse":[{"matcher":"^mcp__plugin_(discord|telegram)_[a-z]+__reply$","hooks":[{"type":"command","command":"bun","args":["<本檔絕對路徑>"]}]}]}
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { ANS_DIR, loadConf, ownerIds } from "./digest-watch.ts";
@@ -14,6 +16,18 @@ import { ANS_DIR, loadConf, ownerIds } from "./digest-watch.ts";
 export function sentIds(resp: unknown): string[] {
   const m = JSON.stringify(resp ?? "").match(/sent (?:\d+ parts )?\(ids?: ([\d, ]+)\)/);
   return m ? m[1].split(",").map(s => s.trim()).filter(Boolean) : [];
+}
+
+// redact — 遮蔽常見憑證樣式：私鑰區塊、帶前綴的 API token、Telegram bot token、JWT、Discord token、密碼／金鑰賦值、長隨機字串
+export function redact(text: string): string {
+  return text
+    .replace(/-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?-----END [A-Z ]*PRIVATE KEY-----/g, "[已遮蔽]")
+    .replace(/\b(?:sk|pk|rk|ghp|gho|ghs|ghu|github_pat|xox[abprs]|glpat|AKIA|AIza)[A-Za-z0-9_\-]{10,}/g, "[已遮蔽]")
+    .replace(/\b\d{6,12}:[A-Za-z0-9_-]{30,}\b/g, "[已遮蔽]")
+    .replace(/\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}/g, "[已遮蔽]")
+    .replace(/\b[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{6,}\.[A-Za-z0-9_-]{25,}\b/g, "[已遮蔽]")
+    .replace(/((?:password|passwd|pwd|secret|token|api[_-]?key|密碼|金鑰|權杖)\s*[:=：]\s*)\S+/gi, "$1[已遮蔽]")
+    .replace(/\b[A-Za-z0-9+/_-]{40,}={0,2}/g, "[已遮蔽]");
 }
 
 // question — 在 transcript 中找被回覆的原始入站：只看使用者文字訊息開頭的 <channel> 標籤（工具結果與引用內的不算），
@@ -55,9 +69,9 @@ async function main() {
   mkdirSync(join(ANS_DIR, platform, chatId), { recursive: true });
   writeFileSync(f, JSON.stringify({
     platform, chatId, replyTo, messageIds: ids, sentAt: new Date().toISOString(),
-    askerId: q?.userId ?? null, question: q?.text ?? null, answer: text,
+    askerId: q?.userId ?? null, question: q ? redact(q.text) : null, answer: redact(text),
     audit: { status: "未檢核" },
-  }, null, 2));
+  }, null, 2), { mode: 0o600 });
 }
 
 if (import.meta.main) {

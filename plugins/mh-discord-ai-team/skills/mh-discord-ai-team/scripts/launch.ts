@@ -139,8 +139,9 @@ async function main(): Promise<number> {
   const enabled = (k: string) => spawnSync(process.execPath, [watch, "--enabled", k], { stdio: ["ignore", "ignore", k === "any" ? "inherit" : "ignore"] }).status === 0;
   if (channels.length && existsSync(watch) && existsSync(answerLog) && enabled("any")) {
     const platforms = channels.map(c => c.replace(/^plugin:/, "").split("@")[0]).join(",");
-    const hooks: Record<string, unknown> = { Stop: [{ hooks: [{ type: "command", command: `bun ${JSON.stringify(watch)} --stop-hook --platforms ${platforms}` }] }] };
-    if (enabled("answers")) hooks.PostToolUse = [{ matcher: "^mcp__plugin_(discord|telegram)_[a-z]+__reply$", hooks: [{ type: "command", command: `bun ${JSON.stringify(answerLog)}` }] }];
+    // exec 形式（command＋args）直接起程序、不經 shell，路徑含 $、反引號或空白都不會被展開
+    const hooks: Record<string, unknown> = { Stop: [{ hooks: [{ type: "command", command: "bun", args: [watch, "--stop-hook", "--platforms", platforms] }] }] };
+    if (enabled("answers")) hooks.PostToolUse = [{ matcher: "^mcp__plugin_(discord|telegram)_[a-z]+__reply$", hooks: [{ type: "command", command: "bun", args: [answerLog] }] }];
     settings.hooks = hooks;
     if (!argv.length) {
       const d = spawnSync(process.execPath, [watch, "--prompt", "--platforms", platforms], { encoding: "utf8", stdio: ["ignore", "pipe", "inherit"] });

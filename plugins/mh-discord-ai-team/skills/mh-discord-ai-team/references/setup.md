@@ -123,7 +123,7 @@
 - **啟動**：`claude-im` 依本次接上的平台處理，hook 都以 `--settings` 掛上、不需另寫設定檔：任一用途啟用時掛 Stop hook（`digest-watch.ts --stop-hook`：回合結束時 watcher 不在就擋下並要求 AI 掛起；hook 觸發的續跑回合不再擋）；啟用回答檢核時另掛回覆存根 hook（`scripts/answer-log.ts`，PostToolUse，比對兩平台的 reply 工具）；不帶參數啟動時另帶初始 prompt（含積壓摘要），接收 session 依它以背景指令執行 `scripts/digest-watch.ts --watch --platforms <平台>`。帶參數啟動，或以 `claude-im --resume`／`--continue` 接回 session（背景指令不隨 session 恢復）時沒有初始 prompt，由 Stop hook 在第一個回合結束時要求掛起；直接下 `claude` 時 hook 與 watcher 都沒有。`claude-im` 另為 session 設 `CLAUDE_CODE_DISABLE_BG_SHELL_PRESSURE_REAP=1`，免長時間閒置的 watcher 在記憶體吃緊時被終止
 - **時刻與補跑**：排定時刻已過、且晚於該用途該平台上次執行即到期；錯過的時刻（含 session 未開）在下次檢查合併補跑一次，watcher 啟動時立即檢查
 - **檢查設定**：`bun <skill 目錄>/scripts/digest-watch.ts --prompt --platforms discord`，有印出 prompt 即已啟用；共用區不合法時結束碼 2，某用途不合法時在 stderr 列出並停用該用途
-- **資料位置**（資料目錄下）：回覆存根 `answers/<平台>/<chat_id>/`；批次檔 `backlog/.digest-batch.<平台>.json`；鎖檔、各「用途:平台」上次執行與停止狀態 `backlog/.digest-watch.lock`、`backlog/.digest-seen.json`；重評紀錄 `backlog/.trust-review.json`；三種紀錄依上方路徑設定。過期紀錄與存根由 watcher 每日清理，只刪檔名樣式相符的一般檔
+- **資料位置**（資料目錄下）：回覆存根 `answers/<平台>/<chat_id>/`；批次檔 `backlog/.digest-batch.<平台>.json`；鎖檔兼心跳（watcher 每分鐘更新；逾 150 秒未更新視為卡死，Stop hook 照樣要求掛起，新 watcher 會結束舊的再接手）`backlog/.digest-watch.lock`、各「用途:平台」上次執行與停止狀態 `backlog/.digest-seen.json`；重評紀錄 `backlog/.trust-review.json`；三種紀錄依上方路徑設定。過期紀錄與存根由 watcher 每日清理，只刪檔名樣式相符的一般檔
 - **停止與恢復**：同一批失敗 3 次即停止該用途在該平台的處理（其他照常）；出現下一個排定時刻時自動恢復並重試，連續停止 3 次後不再自動恢復，整批成功才歸零。排除原因後可執行 `bun <skill 目錄>/scripts/digest-watch.ts --resume` 立即恢復（清除全部停止狀態與次數）。停止狀態列在啟動時的積壓摘要與 `check-setup.ts`
 
 ## 瀏覽器協作

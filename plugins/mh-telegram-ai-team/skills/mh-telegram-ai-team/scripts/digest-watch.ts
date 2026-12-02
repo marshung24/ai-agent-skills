@@ -20,9 +20,9 @@
 // 結束碼：0 有批次待處理或子命令完成／2 共用設定無效或用法錯誤／3 已有 watcher 在跑
 //
 // 用法：bun digest-watch.ts --prompt|--watch --platforms discord,telegram | --log requests "標頭" < 內文 | --reviewed discord:123 | --complete|--defer discord <batchId> | --fail discord <batchId> <原因> | --resume
-import { appendFileSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, statSync, unlinkSync, writeFileSync } from "node:fs";
+import { appendFileSync, closeSync, existsSync, lstatSync, mkdirSync, openSync, readdirSync, readFileSync, renameSync, statSync, unlinkSync, writeFileSync } from "node:fs";
 import { basename, dirname, isAbsolute, join } from "node:path";
-import { alive, procStart, SECRETARY_DIR } from "./im-lib.ts";
+import { alive, procStart, SECRETARY_DIR, terminate } from "./im-lib.ts";
 
 export const DATA = join(SECRETARY_DIR, "data");
 const CONF = join(SECRETARY_DIR, "configs", "digest.env");
@@ -36,6 +36,7 @@ const MAX_ATTEMPTS = 3;
 const MAX_AUTO_RESUME = 3;  // 連續停止達此次數後不再自動恢復，只能 --resume
 const RETRY_MIN = 10;
 const CLAIM_MIN = 30;  // 交出後逾此分鐘未 --complete／--fail／--defer，視為處理中斷，算一次失敗
+const BEAT_STALE_SEC = 150;  // 心跳逾此秒數視為卡死（主迴圈每 60 秒寫一次）
 const DAY = 86_400_000;
 export const KINDS = ["requests", "answers", "trust"] as const;
 export type Kind = typeof KINDS[number];
@@ -274,7 +275,12 @@ export function candidates(kind: Kind, platform: string, trust: any = {}, minEvi
 }
 
 const readJsonFile = (f: string, def: any) => { try { return JSON.parse(readFileSync(f, "utf8")); } catch { return def; } };
-const writeJsonFile = (f: string, v: any) => { mkdirSync(dirname(f), { recursive: true }); writeFileSync(f, JSON.stringify(v, null, 2)); };
+// writeJsonFile — 先寫暫存檔再 rename，讀取端不會讀到寫一半的內容
+const writeJsonFile = (f: string, v: any) => {
+  mkdirSync(dirname(f), { recursive: true });
+  const tmp = `${f}.${process.pid}.tmp`;
+  writeFileSync(tmp, JSON.stringify(v, null, 2)); renameSync(tmp, f);
+};
 
 // backlog — 各平台各用途的積壓摘要（含未接上的平台與已停止者），給初始 prompt
 export function backlog(c: Conf, platforms: string[]): string[] {
@@ -317,19 +323,47 @@ export function digestStatus(file = CONF): [string, string][] {
   return out;
 }
 
-// running — 鎖檔記的 watcher 是否仍在跑；比對程序啟動時間，pid 被重用時不誤判為存活
-function running(): boolean {
+// watcherState — 鎖檔記的 watcher：程序在（比對啟動時間，pid 被重用時不誤判）且心跳未逾時才算在跑；程序在但心跳逾時為卡死
+function watcherState(): { state: "none" | "running" | "stale"; pid?: number } {
   try {
     const l = JSON.parse(readFileSync(LOCK, "utf8"));
-    return l.pid !== process.pid && alive(l.pid) && procStart(l.pid) === l.start;
-  } catch { return false; }
+    if (l.pid === process.pid || !alive(l.pid) || procStart(l.pid) !== l.start) return { state: "none" };
+    return { state: Date.now() - Number(l.beat ?? 0) > BEAT_STALE_SEC * 1000 ? "stale" : "running", pid: l.pid };
+  } catch { return { state: "none" }; }
+}
+const running = () => watcherState().state === "running";
+
+// beat — 寫鎖檔兼心跳
+const beat = () => writeJsonFile(LOCK, { pid: process.pid, start: procStart(process.pid), beat: Date.now() });
+
+// gone — 等程序結束，最多 ms 毫秒；以啟動時間比對，pid 被重用也算已結束
+function gone(pid: number, start: string, ms: number): boolean {
+  for (const end = Date.now() + ms; Date.now() < end; Bun.sleepSync(100)) if (!alive(pid) || procStart(pid) !== start) return true;
+  return !alive(pid) || procStart(pid) !== start;
 }
 
-// lock — 單一實例
+// lock — 單一實例：判定與寫鎖在互斥檔內完成，免兩支同時接手；卡死的舊 watcher 確認結束後才接手
 function lock(): boolean {
-  if (running()) return false;
-  writeJsonFile(LOCK, { pid: process.pid, start: procStart(process.pid) });
-  process.on("exit", () => { try { unlinkSync(LOCK); } catch {} });
+  const mutex = `${LOCK}.acq`, me = `${process.pid} ${procStart(process.pid)}`;
+  // 互斥檔記持有者；持有者已不在（取鎖中途崩潰）才回收，不以檔齡判定
+  try {
+    const [pid, ...st] = readFileSync(mutex, "utf8").split(" ");
+    if (!alive(Number(pid)) || procStart(Number(pid)) !== st.join(" ")) unlinkSync(mutex);
+  } catch {}
+  let fd: number;
+  try { mkdirSync(dirname(LOCK), { recursive: true }); fd = openSync(mutex, "wx"); writeFileSync(fd, me); } catch { return false; }
+  try {
+    const w = watcherState();
+    if (w.state === "running") return false;
+    if (w.state === "stale" && w.pid) {
+      const start = procStart(w.pid);
+      terminate(w.pid);
+      if (!gone(w.pid, start, 5_000)) { try { process.kill(w.pid, "SIGKILL"); } catch {} }
+      if (!gone(w.pid, start, 2_000)) return false;
+    }
+    beat();
+  } finally { closeSync(fd); try { if (readFileSync(mutex, "utf8") === me) unlinkSync(mutex); } catch {} }
+  process.on("exit", () => { try { if (JSON.parse(readFileSync(LOCK, "utf8")).pid === process.pid) unlinkSync(LOCK); } catch {} });
   return true;
 }
 
@@ -423,6 +457,9 @@ function main(): number {
   for (let first = true; ; first = false) {
     if (!first) Bun.sleepSync(60_000);
     const now = Date.now(), seen = readJsonFile(SEEN, {});
+    // 鎖已被別的 watcher 接手（本程序曾被判卡死）就退出，免兩支並跑
+    try { if (JSON.parse(readFileSync(LOCK, "utf8")).pid !== process.pid) { wlog("鎖已由其他 watcher 接手，退出"); return 3; } } catch {}
+    beat();
     seen.lastRun ??= {}; seen.stopped ??= {}; seen.fails ??= {};
     // 每日一次（含啟動）清理過期紀錄與已檢核存根；停用的用途也照其設定清
     const today = zoned(c.tz, now).date;

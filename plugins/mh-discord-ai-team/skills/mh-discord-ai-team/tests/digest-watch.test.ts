@@ -246,12 +246,28 @@ describe.if(ISOLATED)("watch", () => {
     expect(JSON.parse(r.stdout.toString()).reason).toContain("--watch --platforms discord");
     expect(hook({ stop_hook_active: true }).stdout.toString()).toBe("");
     const { procStart } = require("../scripts/im-lib.ts");
-    put("backlog/.digest-watch.lock", JSON.stringify({ pid: process.pid, start: procStart(process.pid) }));
+    put("backlog/.digest-watch.lock", JSON.stringify({ pid: process.pid, start: procStart(process.pid), beat: Date.now() }));
     expect(hook({}).stdout.toString()).toBe("");
+    // 心跳逾時（程序在但卡死）視為不在，照樣擋
+    put("backlog/.digest-watch.lock", JSON.stringify({ pid: process.pid, start: procStart(process.pid), beat: Date.now() - 200_000 }));
+    expect(JSON.parse(hook({}).stdout.toString()).decision).toBe("block");
     mkdirSync(join(SEC, "configs"), { recursive: true }); writeFileSync(CONF, "DIGEST_HOURS=bad\n");
     rmSync(join(DATA, "backlog/.digest-watch.lock"));
     expect([hook({}).exitCode, hook({}).stdout.toString()]).toEqual([0, ""]);  // 設定無效不擋
   });
+  test("心跳：卡死的舊 watcher 被結束並接手；心跳正常的不接手", async () => {
+    conf("DIGEST_ENABLED=1\nDIGEST_AT=00:00\n");
+    put("backlog/requests/1/a.md", request("1", "10", "| 狀態 | 未處理 |\n"));
+    const { alive, procStart } = require("../scripts/im-lib.ts");
+    // 舊 watcher 以孤兒程序模擬（父 shell 立即結束，由 init 回收），免成為測試程序的殭屍而一直「存活」
+    const old = { pid: Number(Bun.spawnSync(["sh", "-c", "sleep 30 >/dev/null 2>&1 & echo $!"]).stdout.toString().trim()) };
+    const lockF = "backlog/.digest-watch.lock";
+    put(lockF, JSON.stringify({ pid: old.pid, start: procStart(old.pid), beat: Date.now() }));
+    expect(watch("discord", 5_000).exitCode).toBe(3);  // 心跳正常：已有 watcher
+    put(lockF, JSON.stringify({ pid: old.pid, start: procStart(old.pid), beat: Date.now() - 200_000 }));
+    expect(watch("discord").stdout.toString()).toContain("platform=discord");
+    expect(alive(old.pid)).toBe(false);
+  }, 30_000);
   test("一平台在等重試不擋另一平台；清理保留未通知的有問題存根", () => {
     conf("DIGEST_ENABLED=1\nDIGEST_AT=00:00\nAUDIT_STUB_KEEP_DAYS=1\n");
     put("backlog/requests/1/a.md", request("1", "10", "| 狀態 | 未處理 |\n"));

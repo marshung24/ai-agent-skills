@@ -30,22 +30,31 @@ export function redact(text: string): string {
     .replace(/\b[A-Za-z0-9+/_-]{40,}={0,2}/g, "[已遮蔽]");
 }
 
-// question — 在 transcript 中找被回覆的原始入站：只看使用者文字訊息開頭的 <channel> 標籤（工具結果與引用內的不算），
-//            平台、chat_id、message_id 皆相符且唯一才採用
+// question — 在 transcript 中找被回覆的原始入站：只看 Claude Code 由該平台 channel 送進的紀錄（origin.kind=channel、server 相符），
+//            回合開始前到的記成 user 訊息、回合中途併入的記成 queued_command 附件；內容須以 <channel> 標籤開頭，
+//            工具結果、引用與終端機輸入不算；平台、chat_id、message_id 皆相符且唯一才採用
 export function question(transcript: string, platform: string, chatId: string, replyTo: string): { text: string; userId: string | null } | null {
   let raw = "";
   try { raw = readFileSync(transcript, "utf8"); } catch { return null; }
+  const server = `plugin:${platform}:${platform}`;
   const hits: { text: string; userId: string | null }[] = [];
   for (const line of raw.split("\n")) {
     let e: any;
     try { e = line.trim() ? JSON.parse(line) : null; } catch { continue; }
-    if (e?.type !== "user") continue;
-    const c = e.message?.content;
-    const text = typeof c === "string" ? c : Array.isArray(c) && c.every((b: any) => b?.type === "text") ? c.map((b: any) => b.text).join("") : "";
+    // 取入站內文：兩種載體都須由該平台 channel 送進
+    let text = "";
+    if (e?.type === "user" && e.origin?.kind === "channel" && e.origin.server === server) {
+      const c = e.message?.content;
+      text = typeof c === "string" ? c : Array.isArray(c) && c.every((b: any) => b?.type === "text") ? c.map((b: any) => b.text).join("") : "";
+    } else if (e?.type === "attachment") {
+      const a = e.attachment;
+      if (a?.type === "queued_command" && a.commandMode === "prompt" && a.isMeta === true && a.origin?.kind === "channel" && a.origin.server === server && typeof a.prompt === "string") text = a.prompt;
+    }
     const m = text.match(/^\s*<channel ([^>]*)>([\s\S]*?)<\/channel>/);
     if (!m) continue;
-    const a = (k: string) => m[1].match(new RegExp(`\\b${k}="([^"]*)"`))?.[1] ?? null;
-    if (a("source") !== `plugin:${platform}:${platform}` || a("chat_id") !== chatId || a("message_id") !== replyTo) continue;
+    // 屬性名稱完整比對（前面須是空白或開頭），同名重複視為歧義
+    const a = (k: string) => { const v = [...m[1].matchAll(new RegExp(`(?:^|\\s)${k}="([^"]*)"`, "g"))]; return v.length === 1 ? v[0][1] : null; };
+    if (a("source") !== server || a("chat_id") !== chatId || a("message_id") !== replyTo) continue;
     hits.push({ text: m[2].trim(), userId: a("user_id") });
   }
   return hits.length === 1 ? hits[0] : null;

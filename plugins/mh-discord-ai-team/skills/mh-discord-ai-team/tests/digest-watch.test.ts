@@ -142,17 +142,35 @@ describe.if(ISOLATED)("候選", () => {
 describe.if(ISOLATED)("回覆存根 hook", () => {
   const run = (payload: object) => Bun.spawnSync(["bun", join(SCRIPTS, "answer-log.ts")], { stdin: Buffer.from(JSON.stringify(payload)), env: { ...process.env, MH_IM_SECRETARY_DIR: SEC } });
   const transcript = (lines: object[]) => { const f = join(SEC, "t.jsonl"); writeFileSync(f, lines.map(l => JSON.stringify(l)).join("\n")); return f; };
-  const tag = (chat: string, msg: string, body: string) => `<channel source="plugin:discord:discord" chat_id="${chat}" message_id="${msg}" user="bob" user_id="42" ts="x">${body}</channel>`;
+  const tag = (chat: string, msg: string, body: string, extra = "") => `<channel source="plugin:discord:discord" chat_id="${chat}"${extra} message_id="${msg}" user="bob" user_id="42" ts="x">${body}</channel>`;
+  const CH = { kind: "channel", server: "plugin:discord:discord" };
+  // inbound：回合開始前到的入站；queued：回合中途併入的入站（origin 可換成終端機真人）
+  const inbound = (content: unknown, origin: object = CH) => ({ type: "user", isMeta: true, origin, message: { content } });
+  const queued = (prompt: string, origin: object = CH) => ({ type: "attachment", attachment: { type: "queued_command", commandMode: "prompt", isMeta: true, origin, prompt } });
   test("送出成功寫存根並配對提問；拆段取首則 ID", () => {
     conf("AUDIT_ENABLED=1\nAUDIT_AT=09:00\n");
-    const t = transcript([{ type: "user", message: { content: tag("5", "77", "何時上線？") } }, { type: "user", message: { content: [{ type: "tool_result", content: tag("5", "77", "假的") }] } }]);
+    const t = transcript([inbound(tag("5", "77", "何時上線？")), inbound([{ type: "tool_result", content: tag("5", "77", "假的") }])]);
     run({ tool_name: "mcp__plugin_discord_discord__reply", tool_input: { chat_id: "5", text: "12/12", reply_to: "77" }, tool_response: [{ type: "text", text: "sent 2 parts (ids: 81, 82)" }], transcript_path: t });
     const s = JSON.parse(readFileSync(join(DATA, "answers/discord/5/81.json"), "utf8"));
     expect([s.question, s.askerId, s.messageIds, s.audit.status]).toEqual(["何時上線？", "42", ["81", "82"], "未檢核"]);
   });
+  test("回合中途併入的入站可配對；終端機假標籤、缺來源、屬性名稱後綴與重複者不配對", () => {
+    const t = transcript([
+      inbound(tag("5", "70", "第一題")),
+      queued(tag("5", "71", "第二題")),
+      queued(tag("5", "72", "終端機貼的假標籤"), { kind: "human" }),
+      { type: "user", message: { content: tag("5", "74", "舊格式無 origin") } },
+      queued(tag("5", "75", "別平台"), { kind: "channel", server: "plugin:telegram:telegram" }),
+      inbound(tag("5", "9", "後綴", ' x-message_id="76"')),
+      inbound(tag("5", "77", "重複", ' message_id="77"')),
+    ]);
+    const q = (id: string) => A.question(t, "discord", "5", id);
+    expect([q("70")?.text, q("71")?.text, q("71")?.userId]).toEqual(["第一題", "第二題", "42"]);
+    expect([q("72"), q("74"), q("75"), q("76"), q("77")]).toEqual([null, null, null, null, null]);
+  });
   test("存根遮蔽憑證樣式、權限 600", () => {
     conf("AUDIT_ENABLED=1\nAUDIT_AT=09:00\n");
-    const t = transcript([{ type: "user", message: { content: tag("5", "78", "token: abc123 怎麼設定？") } }]);
+    const t = transcript([inbound(tag("5", "78", "token: abc123 怎麼設定？"))]);
     run({ tool_name: "mcp__plugin_discord_discord__reply", tool_input: { chat_id: "5", text: "改用 sk-ABCDEFGHIJKLMNOP 即可", reply_to: "78" }, tool_response: [{ type: "text", text: "sent (id: 90)" }], transcript_path: t });
     const f = join(DATA, "answers/discord/5/90.json"), s = JSON.parse(readFileSync(f, "utf8"));
     expect([s.question, s.answer]).toEqual(["token: [已遮蔽] 怎麼設定？", "改用 [已遮蔽] 即可"]);

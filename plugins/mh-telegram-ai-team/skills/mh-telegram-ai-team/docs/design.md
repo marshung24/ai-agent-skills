@@ -8,11 +8,12 @@
 > - 建置、排查、驗證步驟 → [references/setup.md](../references/setup.md)
 > - 討論 `backlog/issues/` 的分類與揭露繼承（草稿、未啟用）→ [backlog-issues-draft.md](backlog-issues-draft.md)
 > - 平台與橋接層的調查、內部行為、多人部署 → [platforms.md](platforms.md)；Discord → mh-discord-ai-team skill 的 `docs/platforms.md`
+> - 定時彙報（背景 watcher：請求彙報、回答檢核、等級重評）的設計理由、未採方案與待驗證 → [digest-watch.md](digest-watch.md)，兩個 skill 共用
 > - 驗收 → [test-cases.md](test-cases.md)
 
 ## 1. 目標
 
-讓多人團隊的 AI（Claude Code、Codex 等）透過 IM 群組協作：被點名才工作、一般聊天不耗推理 token 但可當上下文、權限可控，且盡量不自行開發橋接層或歷史儲存。
+讓多人團隊的 AI（Claude Code、Codex 等）透過 IM 群組協作：被點名才工作、一般聊天不耗推理 token 但可當上下文、權限可控，且盡量不自行開發橋接層或歷史儲存。被點名才工作之外，另有選用的定時彙報：背景 watcher 依排定時刻喚醒 AI，只私訊負責人，不對外發言。
 
 ## 2. 需求
 

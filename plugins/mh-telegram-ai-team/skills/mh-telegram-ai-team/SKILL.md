@@ -61,7 +61,7 @@ Telegram 群組／私訊
         └── 橋接層：Claude Code＝官方 plugin＋強化版（claude-telegram-supercharged）／Codex＝第三方 bridge
               ├── 收錄：平台層放行的訊息 → 本機歷史（Telegram Bot API 無歷史可回溯）
               ├── 觸發閘：私訊、@bot、回覆 bot、自訂觸發字（如 `@all`）才送進 session
-              └── 工具：回覆、查歷史（Codex 端無查歷史工具，只有觸發時附帶的最近 N 則，重啟即失）
+              └── 工具：回覆、查歷史（Codex 端無查歷史工具，只有觸發時附帶的最近 N 則，重啟即失）；開話題另用 skill 的 `scripts/create-topic.ts`（只限 Claude Code 端）
 ```
 
 - **雙層過濾**：Telegram 隱私模式擋下的訊息 bot 收不到、也無法收錄；橋接層觸發閘擋下的不進 session，但有收錄者（Claude Code 強化版）仍可查歷史

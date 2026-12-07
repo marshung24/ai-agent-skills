@@ -1,6 +1,6 @@
 # Telegram 話題調查
 
-評估群組要不要啟用話題（Topics／forum）、或排查話題內誤觸發與回錯位置時讀本檔；讀了得到話題的平台機制、Claude Code 端強化版對話題的處理、離線模擬結果、風險與待確認事項。現行規範以 [SKILL.md](../SKILL.md) 與 [references/](../references/) 為準，**目前沒有話題的專屬規則**；其他平台與橋接層事實見 [platforms.md](platforms.md)。
+評估群組要不要啟用話題（Topics／forum）、或排查話題內誤觸發與回錯位置時讀本檔；讀了得到話題的平台機制、Claude Code 端強化版對話題的處理、離線模擬結果、風險與待確認事項。現行規範以 [SKILL.md](../SKILL.md) 與 [references/](../references/) 為準，話題的專屬規則只有討論串（collaboration-flows.md〈詢問與討論〉「討論串」，選型與取捨見 [design.md](design.md)〈討論串〉）；其他平台與橋接層事實見 [platforms.md](platforms.md)。
 
 - **資料日期**：2026-11-24
 - **查證版本**：官方 telegram plugin 0.0.7，覆蓋強化版的 `server.ts`（sha256 前 12 碼 `07ef47c172f6`，含本機歷史保存上限調整）
@@ -45,7 +45,7 @@
 | 未觸發緩衝 | 5 秒內同群組有訊息觸發，先前未 @ 的訊息會一併送出，不分話題 | 〔原始碼〕〔模擬〕 |
 | 歷史 | `get_history`、`search_messages` 只依聊天室查；`get_history` 標 `[topic:<ID>]`，`search_messages` 不標 | 〔原始碼〕〔模擬〕 |
 | 上下文 | 所有話題與群組的通知都送到同一個祕書 session | 〔原始碼〕 |
-| 建立話題 | 沒有建立話題的工具 | 〔原始碼〕 |
+| 建立話題 | 沒有建立話題的工具；討論串改用 skill 的 `scripts/create-topic.ts` 直接呼叫 Bot API | 〔原始碼〕 |
 | 官方版（未覆蓋強化版） | `server.ts` 沒有 `thread_id` 與合批處理 | 〔原始碼〕 |
 
 ## 離線模擬
@@ -98,7 +98,7 @@
 
 - **預設不啟用**：一個群組談一個專案時用不到；多專案優先分群組，可避免合批與歷史混用
 - **隔離分三種**：成員看得到什麼，分群組可隔離、話題不行；外掛的歷史與合批，分群組可隔離、話題不行；**AI 上下文兩者都隔離不了**，要隔離須用不同 bot 與不同 session〔推論〕
-- **要啟用時**：話題由真人建立、bot 不給 `can_manage_topics`；回覆帶入站的 `thread_id`
+- **要啟用時**：一般用途由真人建立話題、bot 不給 `can_manage_topics`；要讓 AI 開討論串的群組，bot 只給 `can_manage_topics`，誤喚醒以「不用 @ 就被喚醒」擋法 3 的規則處置；回覆一律帶入站的 `thread_id`
 
 ## 待確認
 

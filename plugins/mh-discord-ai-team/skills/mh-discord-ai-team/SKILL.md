@@ -59,7 +59,7 @@ Discord 頻道／討論串／私訊
               ├── 觸發閘：私訊、@bot、回覆 bot、everyone／here、bot 所屬角色、自訂觸發字（`@all`）才送進 session
               │     其他 bot 的訊息只認本文 @ 與自訂觸發字
               ├── 限速與核准身分：補丁強制
-              └── 工具：回覆、查歷史（Discord API，最近 100 則）、下載附件
+              └── 工具：回覆、查歷史（Discord API，最近 100 則）、下載附件、開討論串
 ```
 
 - **雙層過濾**：Discord 權限與 Message Content Intent 擋下的訊息 bot 收不到；橋接層觸發閘擋下的不進 session，但仍可查歷史

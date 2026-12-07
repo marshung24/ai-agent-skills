@@ -35,7 +35,7 @@
 | 3.2 | 建立 bot | AI | Developer Portal 新增 Application 與 Bot，名稱依〈帳號與 bot〉「bot 命名」 | 否（使用者可自行指定） | 被占用 → 換名重試，仍失敗才問 |
 | 3.3 | Message Content Intent | AI | 開啟（沒開收到的訊息沒有內容）；寫 token 後以腳本複核 | 否 | `check-setup.ts` 報 FAIL，擋 10 起 |
 | 3.4 | Public Bot | AI | 關閉（只有自己能邀請）；須由他人邀請時才開，邀請完關回 | 由誰邀請 | 改不了 → ⚠️ |
-| 3.5 | 邀請 bot | AI | scope `bot`；整合類型選「公會安裝（Guild Install）」；權限只勾 View Channels、Send Messages、Send Messages in Threads、Read Message History、Attach Files、Add Reactions；🚫 不給 Administrator、Mention Everyone；授權後 bot 出現在伺服器成員列表（`claude-im` 連上前顯示離線屬正常） | 否 | 無權限 → 請管理者以邀請連結加入 |
+| 3.5 | 邀請 bot | AI | scope `bot`；整合類型選「公會安裝（Guild Install）」；權限只勾 View Channels、Send Messages、Send Messages in Threads、Create Public Threads、Read Message History、Attach Files、Add Reactions；🚫 不給 Administrator、Mention Everyone；授權後 bot 出現在伺服器成員列表（`claude-im` 連上前顯示離線屬正常） | 否 | 無權限 → 請管理者以邀請連結加入 |
 | 4.1 | 祕書目錄 | AI | 沿用既有 `~/secretary`，沒有才建；非 git repo；含 `data/backlog/requests/` | 否 | 在 repo 內 → 問替代路徑 |
 | 4.2 | 指令檔 | AI | 依 [assets/agents-policy.md](../assets/agents-policy.md) 追加〈Discord AI 團隊〉，缺共用政策段才建；`CLAUDE.md` 一行 `@AGENTS.md`；既有內容逐字保留 | 已有同名段且內容不同才問 | 寫不進 → ⚠️ 並給內容請使用者貼 |
 | 4.3 | 啟動入口 | AI | `claude-im`，依〈祕書目錄〉「啟動」依 shell 選一行；與 mh-telegram-ai-team 共用同一份定義 | 已有同名且內容不同才問；改時刪掉舊行（含 alias）再加，🚫 並存 | — |
@@ -194,7 +194,7 @@ Discord 端步驟（註冊頁、Developer Portal、邀請 bot、查 ID）與設�
   - **負責人是管理員**：AI 以瀏覽器帶負責人在 Discord Web 操作——需要新頻道就依指定名稱與位置建立；建 AI 用身分組（伺服器已有同類者沿用），權限同 checklist 3.5；在指定頻道或類別讓該身分組可見、可發言；掛給 bot
   - **負責人不是管理員**：AI 擬請託給負責人轉交，含 bot 名稱與 user ID、負責人、要新建或開放的頻道（分開列）、所需權限（同 3.5），並註明不需管理類權限
   - **界線**：開哪些頻道、名稱與身分組由負責人或管理員定；一律由真人帳號操作，🚫 bot 不拿 Manage Roles／Manage Channels、🚫 不以 bot token 改伺服器設定
-- **討論串**：不主動建立；既有討論串授權隨父頻道，回應等級與歷史用討論串自己的 ID
+- **討論串**：發起方依 collaboration-flows.md〈詢問與討論〉「討論串」開串；橋接存取隨父頻道，回應等級與歷史用討論串自己的 ID；既有 bot 缺 Create Public Threads 時由管理者補權限
 - **AI 間互通**：雙方 bot 同頻道、雙方都套了補丁、各自 `group add`；訊息須在本文 @ 對方
 
 ## 驗證

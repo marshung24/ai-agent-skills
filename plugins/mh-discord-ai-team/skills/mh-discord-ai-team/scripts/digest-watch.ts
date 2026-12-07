@@ -216,14 +216,14 @@ function files(dir: string, ext: string): string[] {
   return out;
 }
 
-// requestRecords — 請求紀錄：平台、身分、狀態、彙報欄、請求方 user ID
+// requestRecords — 請求紀錄：平台、身分、狀態、彙報欄、請求方 user ID；缺「來源」或「平台」者不採用
 export function requestRecords(dir = REQ_DIR) {
   return files(dir, ".md").flatMap(p => {
     let md: string;
     try { md = readFileSync(p, "utf8"); } catch { return []; }
     const src = field(md, "來源")?.match(/^(-?\d+)\s*／\s*(\d+)/);
-    if (!src) return [];
-    const platform = field(md, "平台") || "telegram";
+    const platform = field(md, "平台");
+    if (!src || !platform) return [];
     const notified = field(md, "負責人彙報");
     return [{ p, platform, id: `${platform}:${src[1]}:${src[2]}`, status: field(md, "狀態"), pending: notified === undefined || notified.startsWith("未通知"), uid: field(md, "請求方")?.match(/（(\d+)）/)?.[1], mtime: statSync(p).mtimeMs }];
   });

@@ -121,6 +121,9 @@ describe.if(ISOLATED)("候選", () => {
     put("backlog/requests/2/d.md", request("2", "13", "| 狀態 | 未處理 |\n| 負責人彙報 | 未通知 |\n", "telegram"));
     expect(W.candidates("requests", "discord").map(i => i.id)).toEqual(["discord:1:10"]);
     expect(W.candidates("requests", "telegram").map(i => i.id)).toEqual(["telegram:2:13"]);
+    // 缺「平台」欄者不歸任何平台
+    put("backlog/requests/3/e.md", "| 欄位 | 值 |\n|---|---|\n| 來源 | 3／14 |\n| 狀態 | 未處理 |\n");
+    expect(W.requestRecords().some(r => r.id.endsWith(":3:14"))).toBe(false);
   });
   test("回答：未檢核與有問題但未通知", () => {
     const stub = (id: string, audit: object) => put(`answers/discord/5/${id}.json`, JSON.stringify({ chatId: "5", messageIds: [id], sentAt: `2026-12-01T0${id}:00:00Z`, audit }));

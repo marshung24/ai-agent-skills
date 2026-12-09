@@ -9,7 +9,7 @@
 #   輸入  ─ prompt：由參數（優先）或 stdin 傳入
 #           -r <session_id>：要延續的 Opencode session（省略則開新對話）
 #   輸出  ─ stdout：Opencode 回覆文字；最後一行 `[External Advisor opencode session_id: <id>]`（供下次 -r 延續）
-#   結束碼─ 0 成功；2 參數錯誤；3 resume 失敗；1 執行失敗（無回覆或回覆不可採信，
+#   結束碼─ 0 成功；2 參數錯誤；3 resume 失敗（查無 session 時 prompt 未送出）；1 執行失敗（無回覆或回覆不可採信，
 #           可能已有部分副作用）；5 節流擋下（prompt 未送出）；
 #           6 節流檢查失敗（prompt 未送出）；
 #           127 缺依賴（CLI/jq 未安裝、能力查詢失敗，或偵測不到免互動旗標）
@@ -100,6 +100,14 @@ else
 fi
 COMMON=(run "$AUTO_FLAG" --format json)
 
+# ── resume 前置檢查：id 不存在即停，prompt 未送出、未扣桶 ──
+# 2.x 的 `run --session` 對不存在的 id 會以該 id 靜默開新 session，事後無從分辨是否接上前文
+if [ -n "$RESUME" ] && ! EXPORT_ERR="$(opencode session export "$RESUME" 2>&1 >/dev/null </dev/null)"; then
+  { echo "錯誤：resume 失敗（opencode 查無此 session 或查詢失敗），prompt 未送出。確認無重複執行疑慮後，可不帶 -r 重送以開新對話。"
+    printf '%s\n' "$EXPORT_ERR" | tail -c 800; } >&2
+  exit 3
+fi
+
 # ── 節流：扣桶成功才送出 ──
 # 嵌在 adapter 內部而非交由呼叫端自行呼叫——由呼叫端決定要不要節流，等於沒有節流。
 # 任何失敗一律不送出：fail open 會讓環境差異成為繞過節流的途徑
@@ -123,7 +131,7 @@ trap 'usage_call_finished "$?"; rm -f "$LOG" "$ERR"' EXIT
 # 到這裡才算「即將把 prompt 交給顧問 CLI」——扣桶成功不等於送出，兩者中間還會失敗
 usage_call_attempted opencode "$([ -n "$RESUME" ] && echo resume || echo new)"
 
-# 失敗診斷：opencode 把錯誤原因放在 stdout 的 error 事件（實測 1.18.18，stderr 可能全空），
+# 失敗診斷：opencode 把錯誤原因放在 stdout 的 error 事件（實測 1.18.18／2.4.6，stderr 可能全空），
 # 故印錯誤訊息 + 事件型別序列 + stderr。不倒 stdout 原文——NDJSON 一則事件即一行，
 # 而 text 事件內含回覆片段，以「行」設限等於不設限，回覆會滲進呼叫端的錯誤日誌
 DIAG_BYTES=800
@@ -146,18 +154,19 @@ diag() {
 }
 
 # ── 執行 Opencode ──
-# opencode 的 prompt 走命令列引數（其 run 子命令非以 stdin 收 prompt）；
+# opencode 的 prompt 走命令列引數；
 # prompt 前加 `--` 分隔符，防止以 `-` 開頭的 prompt 被誤解析為旗標（實測支援）
+# stdin 一律接 /dev/null：2.x 會把非 TTY stdin 併入 message，參數優先的 prompt 會被夾帶 stdin 內容
 # DECISION: 未採失敗自動開新重送，因 prompt 含副作用指示時會重複執行
 if [ -n "$RESUME" ]; then
-  opencode "${COMMON[@]}" --session "$RESUME" -- "$PROMPT" >"$LOG" 2>"$ERR"
+  opencode "${COMMON[@]}" --session "$RESUME" -- "$PROMPT" </dev/null >"$LOG" 2>"$ERR"
   if [ $? -ne 0 ]; then
     { echo "錯誤：resume 失敗（session 可能已失效）。確認無重複執行疑慮後，可不帶 -r 重送以開新對話。"
       diag; } >&2
     exit 3
   fi
 else
-  opencode "${COMMON[@]}" -- "$PROMPT" >"$LOG" 2>"$ERR"
+  opencode "${COMMON[@]}" -- "$PROMPT" </dev/null >"$LOG" 2>"$ERR"
   # 開新失敗：CLI 非零即停，不信任部分輸出（可能是被中斷的殘缺回覆）
   if [ $? -ne 0 ]; then
     { echo "錯誤：opencode 執行失敗。"; diag; } >&2

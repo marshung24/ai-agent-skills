@@ -94,7 +94,7 @@
 | 免互動旗標 | `--dangerously-bypass-approvals-and-sandbox` | `--dangerously-skip-permissions` | `--help` 動態偵測（§5.5） | `--dangerously-skip-permissions` |
 | id 來源 | `thread.started` 事件 | `.session_id` 欄位 | 事件頂層 `.sessionID` | `.conversation_id` 欄位 |
 | resume 方式 | `exec resume <id>` | `--resume <id>` | `--session <id>` | `--conversation <id>` |
-| resume 失敗偵測 | 非零結束碼 | 非零結束碼 | 非零結束碼 | **前置檢查＋回傳 id 比對**（見 §5.4） |
+| resume 失敗偵測 | 非零結束碼 | 非零結束碼 | **前置檢查**（`session export <id>`）＋非零結束碼 | **前置檢查＋回傳 id 比對**（見 §5.4） |
 
 ## 5. 關鍵決策（DECISION）
 
@@ -311,7 +311,7 @@ agy 對無效 `--conversation <id>` 會**靜默開新對話且結束碼仍為 0*
 | agy resume 防線 | `-r ../../etc` → rc 2（路徑蒙混）；`-r <不存在>` → rc 3（前置檢查）；`brain/` 有目錄但 agy 不認 → rc 3 且 stdout 無回覆（回傳 id 比對） | 全過 |
 | getter | 未設定／清空後／設定檔污損 → rc 4；已設定 → rc 0 且呼叫式為絕對路徑 | 全過 |
 | setter | 覆寫／`--add` 冪等／`--remove`／`--clear` → rc 0；不支援名（`--remove` 除外，見下）、路徑蒙混、無參數、`--clear` 帶參數 → rc 2 | 全過 |
-| opencode 旗標偵測 | `run --help` 邊界比對命中公開名 `--auto`（實測 1.18.18）；`--help` 非零結束改報「能力查詢失敗」 | 通過 |
+| opencode 旗標偵測 | `run --help` 邊界比對命中公開名 `--auto`（實測 1.18.18、2.4.6）；`--help` 非零結束改報「能力查詢失敗」 | 通過 |
 | 設定檔健壯性 | 單項不合法只丟該項（合法項保留）；多行字串不被拆成多支；`version` 非 1／`enabled` 非陣列／非 JSON → rc 4；`--info` 非零結束碼不算可用；setter 拒收非 executable adapter | 全過 |
 | 額度查詢契約 | `advisor-quota.sh` 不支援名 → rc 2；未知選項 → rc 2；`opencode` → 明示不支援且 rc 1；CLI 不在 PATH → `[warn]` 且該支印「查詢失敗」、rc 1；`--help` → rc 0；同名重複指定只查一次 | 全過 |
 | 額度查詢依賴檢查（裁剪 PATH） | `timeout`／`gtimeout` 皆不在 PATH → 前置即 rc 127、不進查詢；僅有 `gtimeout`（macOS 情境）→ 正常查得 | 全過 |
@@ -320,6 +320,7 @@ agy 對無效 `--conversation <id>` 會**靜默開新對話且結束碼仍為 0*
 | 路徑穿越 | 設定檔含 `x/../../../evil` 之類名稱 → 被擋且未執行外部腳本 | 通過 |
 | agy brain 結構探測 | 空目錄／分層存放／路徑不存在／`dotglob` → 判為不可驗證（放行）；單層 UUID → 判為可驗證（前置檢查生效） | 全過 |
 | NDJSON 事件序列 | 正常序列如實輸出；30 則超上限截成末 20 則並前綴 `…`；空檔與非 JSON 回空字串（落 byte 設限分支） | 全過 |
+| opencode 2.x resume 防線（實機 2.4.6） | `--session <不存在 id>` 實測會以該 id 靜默開新（佐證前置檢查必要）；`-r <不存在>` → rc 3 且未扣桶；`-r <有效>` → 接上前文 rc 0；參數 prompt＋管線 stdin → 只送參數（修正前 2.x 會併入 stdin） | 全過 |
 | 失敗診斷分支（PATH stub 假 CLI） | claude：`is_error=true`／無回覆／resume 非零 → rc 1/1/3；opencode：開新失敗／resume 失敗 → rc 1/3 且印出錯誤事件與型別序列、不含回覆內容；opencode 成功路徑多行回覆不截斷 | 全過 |
 
 > 測試時以 `XDG_CONFIG_HOME` 指向暫存目錄，不動使用者真實設定檔。
@@ -330,7 +331,8 @@ agy 對無效 `--conversation <id>` 會**靜默開新對話且結束碼仍為 0*
 
 - agy 的 resume 前置檢查依賴內部儲存位置 `brain/`（§5.4）：無法確認結構時降級為只靠事後比對，此時失效 id 會多花一次呼叫且 prompt 已執行。若 agy 改為分層且**所有**分層名皆為十六進位 UUID 形狀（如以專案 id 分層），仍會誤判成可驗證而把有效 id 擋成 exit 3——升版後需重驗
 - agy 的失敗契約僅驗過逾時與 SIGTERM（皆為結束碼 1、`status=ERROR`、`response` 空、`error` 帶原因、stderr 全空；SIGTERM 另有 `conversation_id` 為空字串）；斷網與認證失效未驗。現以 fail closed 涵蓋（非 `SUCCESS` 一律 exit 1），不依賴知道實際值，但也無法對失敗原因分流
-- 各 CLI 的免互動旗標為版本相依（§5.5）；opencode 已改動態偵測，codex/claude/agy 仍為 hardcode，升版需以 `--help` 重驗。opencode 對未知旗標顯性 exit 1（1.18.18 起）
+- 各 CLI 的免互動旗標為版本相依（§5.5）；opencode 已改動態偵測，codex/claude/agy 仍為 hardcode，升版需以 `--help` 重驗。opencode 對未知旗標顯性 exit 1（1.18.18 起，2.4.6 仍成立）
+- opencode resume 前置檢查依賴 `session export` 對不存在 id 非零結束（實測 2.4.6）；session 在檢查與送出之間被刪除時仍會靜默開新
 - 各 CLI 的事件格式為觀測所得（smoke test 確認），官方未必保證穩定；解析已以 `fromjson? // empty` 容錯，但欄位更名仍會失效
 - 無自動化測試（§6 待辦）：現有驗證為手動執行，未固化成可回歸的測試檔
 - `advisor-set.sh` 為 read-modify-write 且無鎖，**不可並行**：兩個 setter 交錯執行會互相覆蓋。不加 lock 是取捨——lock 目錄在強殺後殘留會永久卡住 setter，比競態更糟，而 setter 是使用者偶爾手動跑一次的設定指令

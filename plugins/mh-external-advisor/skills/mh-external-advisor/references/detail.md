@@ -123,7 +123,7 @@ advisor-usage.sh    [--advisor <ai>] [--scope <s>] [--since <d>] [--json]  # 用
 | exit 2 | 參數錯誤（缺 prompt、`-r` 的 id 為空字串等——空 id 常見於上一輪擷取失敗，若放行會靜默開新重送，故必擋） |
 | exit 5 | 節流擋下：該 scope 的桶已空，**prompt 未送出**。stdout 為 JSON，含 `retry_after_seconds` |
 | exit 6 | 節流檢查本身失敗（鎖逾時、桶狀態或身分解析），adapter 在啟動顧問 CLI 前退出，**prompt 未送出**。無 `retry_after_seconds`——鎖何時釋放算不出來，🚫 不得比照 exit 5 定一個等待秒數 |
-| exit 3 | resume 失敗。涵蓋範圍：codex/claude/opencode＝resume 路徑上 CLI 任何非零結束（含 id 失效與暫時性錯誤，看 stderr 區分；此三支的 exit 3 一律代表 **prompt 已送出**，CLI 已跑過才判定失敗）；agy＝id 不存在（前置檢查，**prompt 未送出**），或 agy 未接上該段而另開新對話（事後比對回傳 id；此時 **prompt 已執行**、回覆不輸出，stderr 給新 id）。**有效但屬別段的 id 皆無法偵測**，會靜默接錯脈絡（防範靠呼叫端簿記，見 SKILL.md 的多段並存規則） |
+| exit 3 | resume 失敗。涵蓋範圍：codex/claude＝resume 路徑上 CLI 任何非零結束（含 id 失效與暫時性錯誤，看 stderr 區分；此時 **prompt 已送出**，CLI 已跑過才判定失敗）；opencode＝前置檢查查無該 session（**prompt 未送出、未扣桶**），或 resume 路徑上 CLI 非零結束（**prompt 已送出**）；agy＝id 不存在（前置檢查，**prompt 未送出**），或 agy 未接上該段而另開新對話（事後比對回傳 id；此時 **prompt 已執行**、回覆不輸出，stderr 給新 id）。**有效但屬別段的 id 皆無法偵測**，會靜默接錯脈絡（防範靠呼叫端簿記，見 SKILL.md 的多段並存規則） |
 | exit 1 | 執行失敗：無回覆，或有回覆但不可採信（claude＝`is_error=true` 時錯誤文字不當回覆輸出；agy＝CLI 非零結束、輸出非合法 JSON、`status` 非 `SUCCESS`，或 `status=SUCCESS` 但 `.response` 為空，失敗原因見 stdout 的 `.error`）。**可能已產生部分副作用**，重送前先評估——節流檢查失敗不歸這裡，那是 exit 6，只有它保證未送出 |
 | exit 127 | 缺依賴（CLI 未安裝或缺 `jq`；opencode 另含「能力查詢失敗」與「偵測不到免互動旗標」——旗標名版本相依，見 [docs/internals.md](../docs/internals.md)〈底層指令〉）。四支的依賴與能力檢查都在扣桶之前，**prompt 未送出且未扣桶** |
 
@@ -167,7 +167,9 @@ ask-<ai>.sh --info                               # 印自述（供 getter 組裝
 
 帶 `-r <id>` 但延續失敗（id 失效等）時，腳本 **exit 3 並停止，不自動改開新對話重送**。呼叫端應先看 stderr：若是暫時性錯誤（網路/CLI 問題），同 id 重試即可、別急著放棄該段；確認 id 確實失效且 prompt 無重複執行疑慮後，再不帶 `-r` 重送開新。
 
-**agy 例外**（同 exit code 表）：agy 的 exit 3 涵蓋「前置檢查 id 不存在」與「事後比對發現另開新對話」兩種；其餘執行失敗一律 exit 1。事後比對是直接核對 agy 回傳的 id，故 agy 對「resume 未接上」的偵測比其他三支（僅靠非零結束碼）確實。
+**opencode 例外**：2.x 的 `--session` 對不存在的 id 會靜默開新，故送出前先以 `opencode session export <id>` 確認存在，查無即 exit 3（prompt 未送出）。
+
+**agy 例外**（同 exit code 表）：agy 的 exit 3 涵蓋「前置檢查 id 不存在」與「事後比對發現另開新對話」兩種；其餘執行失敗一律 exit 1。事後比對是直接核對 agy 回傳的 id，故 agy 對「resume 未接上」的偵測比 codex/claude（僅靠非零結束碼）確實。
 
 ## 送出 prompt 的實務
 

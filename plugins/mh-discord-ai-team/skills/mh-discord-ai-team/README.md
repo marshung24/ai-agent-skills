@@ -40,6 +40,7 @@ bot 設定、授權、token 與橋接補丁的異動只在終端機處理，不�
 | `patch-bridge.ts` | prestart、AI 建置時、手動重打 | 補強官方 server：放行其他 bot、核准身分、限速 | setup.md〈橋接層〉 |
 | `quota.ts` | AI 被問額度時 | 查 Claude／Codex 訂閱額度剩餘百分比；與 mh-telegram-ai-team 共用、內容相同 | collaboration.md〈互動規則〉「額度」 |
 | `digest-watch.ts` | AI 以背景指令掛起、Stop hook、`check-setup.ts` | 定時彙報 watcher：依排定時刻挑批次、結束即喚醒 session；另含批次回報與 Stop hook 子命令；與 mh-telegram-ai-team 共用、內容相同 | setup.md〈定時彙報〉 |
+| `chat-name.ts` | 定時彙報時 | 以 chat_id 查頻道／討論串名稱，輸出請求彙報「來源」格式；只接受已授權頻道 | collaboration-flows.md〈定時彙報〉 |
 | `answer-log.ts` | PostToolUse hook（啟動器掛上） | 回答檢核用：reply 送出後寫回覆存根；與 mh-telegram-ai-team 共用、內容相同 | setup.md〈定時彙報〉 |
 | `im-lib.ts` | 以上腳本 | 共用函式與程序操作（Unix／Windows 分流）；與 mh-telegram-ai-team 共用、內容相同 | — |
 

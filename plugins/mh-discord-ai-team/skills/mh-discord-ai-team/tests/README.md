@@ -13,6 +13,7 @@
 | `check-setup.test.sh` | `check-setup.ts` 各步驟的 FAIL／WARN 判定，token 只在請求標頭、不外洩 |
 | `im-lib.test.ts` | 共用函式的平台無關判定：Windows 命令列解析、程序清單格式、`claude-im` 兩種 shell 定義及其與兩份 setup.md 一致；入口測試隔離 HOME 與 USERPROFILE |
 | `digest-watch.test.ts` | 定時彙報（兩個 skill 共用）：`digest-watch.ts` 的設定驗證、排定時刻與補跑、紀錄清理、三種用途的候選、放行與停止按平台隔離；`answer-log.ts` 的存根寫入、問答配對與不記條件；隔離祕書目錄 |
+| `chat-name.test.ts` | `chat-name.ts` 的名稱截斷，以及以假 Discord API 驗頻道／討論串／私訊輸出、未授權與查無的結束碼、token 不外洩；隔離 HOME |
 | `patch-pure.test.ts` | 補丁注入的判定函式：放行、核准身分、限速窗邊界 |
 | `sim.test.ts`（＋`sim-preload.ts`） | 以假 discord.js 連線、MCP 用戶端驅動原版與補強版 `server.ts`，比對入站、核准、限速、出站行為 |
 

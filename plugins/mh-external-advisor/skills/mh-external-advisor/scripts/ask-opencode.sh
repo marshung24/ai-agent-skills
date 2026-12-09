@@ -80,14 +80,18 @@ if [ -z "$PROMPT" ] && [ ! -t 0 ]; then PROMPT="$(cat)"; fi
 # 參數錯誤（exit 2）一律先於能力查詢與扣桶，與其他三支一致
 [ -n "$SCOPE" ] || { echo "錯誤：缺少 --scope（explore|unblock|review）" >&2; exit 2; }
 
+# 失敗診斷的上限：stderr 診斷一律 byte 設限，事件序列另以則數設限
+DIAG_BYTES=800
+DIAG_EVENTS=20
+
 # ── 共用旗標：自動核可權限（本環境定位為外部沙箱）、輸出 NDJSON 事件流 ──
 # DECISION: 未採 hardcode 旗標名，因公開名依版本更名，偵測才能在送出前失敗
 # 擺在扣桶前：能力不成立就送不出去，先扣桶等於拿額度換一個必然失敗的呼叫
 # 順序跟隨 help 中的公開名（--auto 在前），兩者皆用邊界比對：子字串比對會誤中 --autoupdate，
 # 也會在 help 說明文字提及舊名時選到即將消失的別名
 if ! RUN_HELP="$(opencode run --help 2>&1)"; then
-  { echo "錯誤：無法查詢 opencode 能力（opencode run --help 執行失敗），CLI 可能損壞或環境異常。輸出末幾行："
-    printf '%s\n' "$RUN_HELP" | tail -5; } >&2
+  { echo "錯誤：無法查詢 opencode 能力（opencode run --help 執行失敗），CLI 可能損壞或環境異常。輸出末 ${DIAG_BYTES} bytes："
+    printf '%s\n' "$RUN_HELP" | tail -c "$DIAG_BYTES"; } >&2
   exit 127
 fi
 if grep -qE -- '(^|[[:space:]])--auto([[:space:]=,]|$)' <<<"$RUN_HELP"; then
@@ -104,7 +108,7 @@ COMMON=(run "$AUTO_FLAG" --format json)
 # 2.x 的 `run --session` 對不存在的 id 會以該 id 靜默開新 session，事後無從分辨是否接上前文
 if [ -n "$RESUME" ] && ! EXPORT_ERR="$(opencode session export "$RESUME" 2>&1 >/dev/null </dev/null)"; then
   { echo "錯誤：resume 失敗（opencode 查無此 session 或查詢失敗），prompt 未送出。確認無重複執行疑慮後，可不帶 -r 重送以開新對話。"
-    printf '%s\n' "$EXPORT_ERR" | tail -c 800; } >&2
+    printf '%s\n' "$EXPORT_ERR" | tail -c "$DIAG_BYTES"; } >&2
   exit 3
 fi
 
@@ -134,19 +138,18 @@ usage_call_attempted opencode "$([ -n "$RESUME" ] && echo resume || echo new)"
 # 失敗診斷：opencode 把錯誤原因放在 stdout 的 error 事件（實測 1.18.18／2.4.6，stderr 可能全空），
 # 故印錯誤訊息 + 事件型別序列 + stderr。不倒 stdout 原文——NDJSON 一則事件即一行，
 # 而 text 事件內含回覆片段，以「行」設限等於不設限，回覆會滲進呼叫端的錯誤日誌
-DIAG_BYTES=800
-DIAG_EVENTS=20
 diag() {
   local msg types
   msg="$(jq -Rrs 'split("\n") | map(fromjson? // empty)
     | map(select(.type=="error") | .error | .data.message // .message // .name // empty)
     | last // empty' "$LOG" 2>/dev/null)"
-  [ -n "$msg" ] && echo "opencode 錯誤事件：$msg"
+  [ -n "$msg" ] && { printf 'opencode 錯誤事件（首 %s bytes）：' "$DIAG_BYTES"
+    printf '%s' "$msg" | head -c "$DIAG_BYTES"; echo; }
   types="$(jq -Rrs --argjson n "$DIAG_EVENTS" 'split("\n") | map(fromjson? // empty)
     | map(.type // empty) | (if length > $n then ["…"] + .[-$n:] else . end)
     | join(" → ")' "$LOG" 2>/dev/null)"
   if [ -n "$types" ]; then
-    echo "opencode 事件序列：$types"
+    printf 'opencode 事件序列：%s\n' "$(printf '%s' "$types" | head -c "$DIAG_BYTES")"
   else
     echo "opencode stdout 末 ${DIAG_BYTES} bytes（非 NDJSON 或全空）："; tail -c "$DIAG_BYTES" "$LOG"; echo
   fi

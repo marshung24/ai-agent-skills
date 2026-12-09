@@ -322,6 +322,7 @@ agy 對無效 `--conversation <id>` 會**靜默開新對話且結束碼仍為 0*
 | agy brain 結構探測 | 空目錄／分層存放／路徑不存在／`dotglob` → 判為不可驗證（放行）；單層 UUID → 判為可驗證（前置檢查生效） | 全過 |
 | NDJSON 事件序列 | 正常序列如實輸出；30 則超上限截成末 20 則並前綴 `…`；空檔與非 JSON 回空字串（落 byte 設限分支） | 全過 |
 | opencode 2.x resume 防線（實機 2.4.6） | `--session <不存在 id>` 實測會以該 id 靜默開新（佐證前置檢查必要）；`-r <不存在>` → rc 3 且未扣桶；`-r <有效>` → 接上前文 rc 0；參數 prompt＋管線 stdin → 只送參數（修正前 2.x 會併入 stdin） | 全過 |
+| opencode 診斷與節流（PATH stub 假 CLI） | 錯誤事件訊息、事件型別、`run --help` 失敗輸出各 3000 bytes → 皆截至 800 bytes，rc 1/3/127 不變；經節流成功呼叫 stderr 無 `[warn]`、末行 id 可採用、桶 `refill_seconds` 為基數 60 | 全過 |
 | 失敗診斷分支（PATH stub 假 CLI） | claude：`is_error=true`／無回覆／resume 非零 → rc 1/1/3；opencode：開新失敗／resume 失敗 → rc 1/3 且印出錯誤事件與型別序列、不含回覆內容；opencode 成功路徑多行回覆不截斷 | 全過 |
 
 > 測試時以 `XDG_CONFIG_HOME` 指向暫存目錄，不動使用者真實設定檔。

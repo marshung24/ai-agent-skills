@@ -55,7 +55,7 @@ advisor-usage.sh    [--advisor <ai>] [--scope <s>] [--since <d>] [--json]  # 用
 - `reset` 是**使用者的管理操作**：它清空硬性節流的水位。🚫 不得由自主流程呼叫——被擋下後自行 reset 等於節流不存在
 - 身分解析失敗、鎖逾時一律 **fail closed**，且 🚫 不偽裝成桶滿（exit 5）——那會讓呼叫端誤以為等待即可
 - **重試分兩層，各管各的**：同一次取用內的鎖競爭由 `bucket_lock()` 自行退讓（`mkdir` 搶鎖失敗即重試，上限 `lock_timeout_seconds`，期間回收 owner 已死的殘留鎖）；呼叫端只管跨呼叫的重送，且限判定仍成立、成因已確認排除。🚫 **不得以重跑 adapter 代替鎖等待**——那只是重開同一段等待，不會提高搶到鎖的機會
-- 額度查不到時採**最保守的半速檔**：網路故障不得成為放寬節流的途徑
+- 額度查不到時採**最保守的半速檔**：網路故障不得成為放寬節流的途徑。無額度介面的顧問（opencode）不算查不到：用基數速率、不印 `[warn]`——沒有介面是常態而非故障，且每次警告會讓 id 依有效判準一律作廢
 - 狀態位於 `${XDG_STATE_HOME:-$HOME/.local/state}/mh-external-advisor/quota/`，是可丟棄的執行狀態，與 `enabled.json`（使用者意圖）分開放
 - 用量記錄 `quota/usage.log` 為 JSONL 事件流，**不記 prompt 內容**，超過 1MB 輪替
 

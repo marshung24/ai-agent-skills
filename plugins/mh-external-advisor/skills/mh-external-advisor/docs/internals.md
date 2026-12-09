@@ -48,7 +48,7 @@
 - codex/claude 的 prompt 走 stdin（codex 用 `-`），免長字串／特殊字元的引號轉義；opencode 的 `run` 以引數收 prompt，前置 `--` 分隔符防止以 `-` 開頭的 prompt 被誤解析為旗標，stdin 接 `/dev/null`（2.x 會把非 TTY stdin 併入 message）；agy 的 `-p` 是**吃值旗標**（prompt 即其值），必須排在其他旗標之後、prompt 緊跟其後
 - opencode 的 `<免互動旗標>` 由 `run --help` 偵測（公開名 `--auto` 優先、次選 hidden 舊名 `--dangerously-skip-permissions`，皆無則 exit 127；`--help` 本身失敗另報「能力查詢失敗」）——旗標名版本相依，理由見下方設計取捨
 - agy 的錯誤走 **stdout 的 `.error` 欄位**（`status` 為 `ERROR`），stderr 可能全空——故其失敗診斷印「`.status`／`.error`＋stderr 尾」；stdout 非預期格式時才 byte 設限倒原文
-- opencode 的錯誤走 **stdout 的 `error` 事件**（1.18.18 為 `.error.data.message`、2.4.6 為 `.error.message`，兩者皆取），stderr 可能全空——故其失敗診斷印「錯誤事件訊息＋事件型別序列＋stderr 尾」
+- opencode 的錯誤走 **stdout 的 `error` 事件**（1.18.18 為 `.error.data.message`、2.4.6 為 `.error.message`，兩者皆取），stderr 可能全空——故其失敗診斷印「錯誤事件訊息（首 800 bytes）＋事件型別序列＋stderr 尾」
 - codex 的失敗訊息在 stderr，resume 失效時 stdout 全空（實測；成功序列為 `thread.started → turn.started → item.completed → turn.completed`）——診斷印「事件型別序列＋stderr 尾」，序列超過 20 則只留末 20 則
 - NDJSON 一律 slurp 整檔後在 jq 內取值（多行文字安全；**不可**對 jq 輸出行用 `tail`/`head` 取「最後一則」，會截斷多行回覆）
 - NDJSON 逐行以 `fromjson? // empty` 容錯（會夾雜非 JSON 警告行）

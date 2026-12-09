@@ -27,6 +27,8 @@ valid_scope() {
 
 # 預設的 agent 名單；使用者可用 throttle.json 的 principal_names 覆寫
 THROTTLE_AGENT_NAMES_DEFAULT="claude codex opencode agy"
+# 無額度查詢介面的顧問；advisor-quota.sh 新增 quota_<ai> 時同步移除
+TH_QUOTA_UNSUPPORTED="opencode"
 
 # 走完整條祖先鏈，取**最外層**那個名字在 agent 名單內的祖先，設定 PRINCIPAL_KIND／
 # PRINCIPAL_ID／PRINCIPAL_COMM／PRINCIPAL_LSTART。
@@ -180,6 +182,8 @@ scope_param() {
 # 背景諮詢。
 effective_refill() {
   local ai="$1" base="$2" cache remain age now
+  # 無額度介面的顧問（對應 advisor-quota.sh 無 quota_<ai>）是常態而非故障：用基數速率、不查詢不警告
+  case " $TH_QUOTA_UNSUPPORTED " in *" $ai "*) printf '%s' "$base"; return 0 ;; esac
   cache="$THROTTLE_STATE_DIR/quota-$ai.json"
   now="$(date +%s)"
   remain=""

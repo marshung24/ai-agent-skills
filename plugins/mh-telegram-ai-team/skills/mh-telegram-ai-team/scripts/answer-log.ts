@@ -3,7 +3,7 @@
 // 使用情境：啟動器（launch.ts）以 --settings 掛上，matcher 為兩平台的 reply 工具；兩個 *-ai-team skill 各帶一份相同的本檔
 // 輸入：stdin 為 PostToolUse JSON（tool_name、tool_input.chat_id／text／reply_to、tool_response、transcript_path）
 // 輸出：data/answers/<平台>/<chat_id>/<首則送出訊息 ID>.json；已存在不覆寫。stdout 不輸出，一律以 0 結束，失敗只在 stderr 警告
-// 不記：送出失敗、內文恰為「收到！」、送往負責人私訊；未啟用回答檢核（AUDIT_ENABLED≠1）時整支不做事
+// 不記：送出失敗、內文恰為只收件的收件確認、送往負責人私訊；未啟用回答檢核（AUDIT_ENABLED≠1）時整支不做事
 //
 // 機敏值：提問與回答先遮蔽常見憑證樣式再存（redact）；樣式外的機敏內容無法保證遮蔽，存根只留本機、權限 600
 //
@@ -11,6 +11,9 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { ANS_DIR, loadConf, ownerIds } from "./digest-watch.ts";
+
+// 只收件的收件確認：一般、寫不進、【測試】三種，「收到！」為舊版
+const ACKS = new Set(["收到，謝謝！已記下並轉達負責人。", "收到，謝謝！會轉達負責人。", "收到，謝謝！", "收到！"]);
 
 // sentIds — reply 回傳的送出訊息 ID：`sent (id: X)` 或 `sent N parts (ids: X, Y)`；失敗回空
 export function sentIds(resp: unknown): string[] {
@@ -68,7 +71,7 @@ async function main() {
   try { if (!loadConf()?.groups.answers.enabled) return; } catch { return; }
   const ti = input.tool_input ?? {}, chatId = String(ti.chat_id ?? ""), text = String(ti.text ?? "");
   const ids = sentIds(input.tool_response);
-  if (!ids.length || !/^-?\d+$/.test(chatId) || text.trim() === "收到！") return;
+  if (!ids.length || !/^-?\d+$/.test(chatId) || ACKS.has(text.trim())) return;
   if (ownerIds(platform).dms.has(chatId)) return;
 
   const f = join(ANS_DIR, platform, chatId, `${ids[0]}.json`);

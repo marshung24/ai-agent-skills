@@ -6,7 +6,7 @@
 
 ## 執行期授權
 
-Telegram 回合中 AI 可做什麼。回應等級先判，預設「只收件」：只回「收到！」並記錄未處理請求；列為「討論」者才適用下面各項。判定順序見 mh-telegram-ai-team skill collaboration.md〈回應等級〉。
+Telegram 回合中 AI 可做什麼。回應等級先判，預設「只收件」：只回收件確認「收到，謝謝！已記下並轉達負責人。」並記錄未處理請求；列為「討論」者才適用下面各項。判定順序見 mh-telegram-ai-team skill collaboration.md〈回應等級〉。
 
 - 預設：只收件（沒列在下方名單的人與群組都套用；負責人不用列）
 

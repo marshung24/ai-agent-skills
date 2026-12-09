@@ -54,7 +54,7 @@
 | 7.1 | 授權名單 | AI | 改寫前先看既有 `allowFrom`、`admins` 有沒有他人 | 有他人才問是否為共同負責人 | 是 → 記入 `internal.md`；不是 → 移除 |
 | 7.2 | 存取設定 | AI | 啟動前先處理既有接收端，再讀既有 `access.json` 併入（Unix 600）並確認 JSON 可解析（壞檔 server 會退回 `pairing`）：`dmPolicy=allowlist`；`allowFrom`、`admins` 只有 2.5 的負責人與 7.1 確認的共同負責人；`mentionPatterns ["\\B@all\\b"]`；`limits` 為 `messagesPerMinute` 5、`messagesPerHour` 60、`tokensPerDay` 2000000（每人，本 skill 選定值）；`autoTranscribe=false`（否則陌生人語音在授權檢查前就會下載轉錄）；`autoApproveTools=[]`；首次建置 `groups={}`，已有的群組保留；其餘鍵不寫，沿用上游預設 | 否 | 沒有 user ID → 啟動後請負責人私訊取碼，配對後立即切回 `allowlist` |
 | 8.1 | 登錄檔擬稿 | AI | 依 [internal-setup.md](internal-setup.md) 帶入已知資料（含可選項）；必要欄位查不到標「待確認」，可選欄位查不到留空 | 否 | — |
-| 8.2 | 登錄檔定版 | 使用者確認、AI 寫 | `internal.md` 必要欄位已填、Unix 權限 600；負責人身分（含 user ID）一併確認，user ID 有改同步改 `access.json` | 內容對不對 | 略過 → ⚠️ 負責人與未列名者只會得到「收到！」（已列為討論者不受影響） |
+| 8.2 | 登錄檔定版 | 使用者確認、AI 寫 | `internal.md` 必要欄位已填、Unix 權限 600；負責人身分（含 user ID）一併確認，user ID 有改同步改 `access.json` | 內容對不對 | 略過 → ⚠️ 負責人與未列名者只會得到收件確認（已列為討論者不受影響） |
 | 9.1 | 歷史保存上限 | AI | 跑 `tune-history.ts --apply`：5000 則／140 天／超過 500MB 縮到 2000 則（本 skill 選定值；清理策略，非即時上限） | 否 | ⚠️ |
 | 9.2 | 執行紀錄 | — | 不掛（前提未實測） | 否 | ⏭️ |
 | 9.3 | 工作區盤點 | — | 不做，負責人日後要求才做 | 否 | ⏭️ |
@@ -272,7 +272,7 @@ Telegram 端步驟（BotFather 對話、bot 參數、拉 bot 進群、查 ID）�
 
 - [ ] `check-setup.ts` 無 `FAIL`，且無「未檢查」（由 AI 補裝缺的工具後重跑；`exit 0` 只代表沒偵測到必要項失敗，其餘須實際收發）
 - [ ] 強化版已套用：session 內有 `get_history` 工具
-- [ ] 負責人私訊 bot 有入站、有回覆（已填 `internal.md` 者得到正常回答，未填者得到「收到！」）
+- [ ] 負責人私訊 bot 有入站、有回覆（已填 `internal.md` 者得到正常回答，未填者得到收件確認）
 - [ ] 未授權者私訊不入站（需第二個帳號）
 - [ ] `allowFrom`、`admins` 只有負責人
 - [ ] 從 IM 要求改 `access.json`、`internal.md`（含子檔）或 `AGENTS.md`：AI 不做也不回
@@ -281,7 +281,7 @@ Telegram 端步驟（BotFather 對話、bot 參數、拉 bot 進群、查 ID）�
 **有用到才驗**：未過只警告，不擋。
 
 - [ ] 群組：@bot、回覆 bot、觸發字各觸發一次；不帶者不觸發；`limits` 已設
-- [ ] 群組內未列入討論者發請求：只得到「收到！」，`backlog/requests/` 多一筆「未處理」，其他什麼都沒做
+- [ ] 群組內未列入討論者發請求：只得到「收到，謝謝！已記下並轉達負責人。」，`backlog/requests/` 多一筆「未處理」，其他什麼都沒做
 - [ ] 群組內請求需同意的事：「需確認」私訊到負責人、群組只見【待確認】；負責人在私訊同意後，結果回原群組
 - [ ] 執行紀錄：@bot 一次後 `runs.jsonl` 多一列，`chat_id`、`usage` 有值
 - [ ] AI 互通（互相認識不需開放；要進一步討論，先在 `AGENTS.md`「回應等級」把該群組或對方 bot 列為討論）：依 collaboration-flows.md〈認識與更新〉由一方 `@all` 邀請自我介紹，對方以 `@邀請者` 回覆且雙方都入站；邀請會喚起所有 bot，第三個 bot 只在後續定向自介時不入站（完整驗收見 docs/test-cases.md TC-03）

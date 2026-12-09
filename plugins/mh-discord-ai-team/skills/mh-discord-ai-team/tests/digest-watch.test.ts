@@ -179,11 +179,14 @@ describe.if(ISOLATED)("回覆存根 hook", () => {
     expect([s.question, s.answer]).toEqual(["token: [已遮蔽] 怎麼設定？", "改用 [已遮蔽] 即可"]);
     expect((require("node:fs").statSync(f).mode & 0o777).toString(8)).toBe("600");
   });
-  test("不記：收到！、送出失敗、負責人私訊、未啟用", () => {
+  test("不記：收件確認、送出失敗、負責人私訊、未啟用", () => {
     put("internal.md", "## 負責人\n\n| user ID | username | 暱稱 | Discord user ID | Discord username | Discord 私訊頻道 ID |\n|---|---|---|---|---|---|\n| 7 | @o | o | 99 | o | 500 |\n");
     conf("AUDIT_ENABLED=1\nAUDIT_AT=09:00\n");
     const ok = [{ type: "text", text: "sent (id: 9)" }];
     run({ tool_name: "mcp__plugin_discord_discord__reply", tool_input: { chat_id: "5", text: "收到！" }, tool_response: ok });
+    run({ tool_name: "mcp__plugin_discord_discord__reply", tool_input: { chat_id: "5", text: "收到，謝謝！已記下並轉達負責人。" }, tool_response: ok });
+    run({ tool_name: "mcp__plugin_discord_discord__reply", tool_input: { chat_id: "5", text: "收到，謝謝！會轉達負責人。" }, tool_response: ok });
+    run({ tool_name: "mcp__plugin_discord_discord__reply", tool_input: { chat_id: "5", text: "收到，謝謝！" }, tool_response: ok });
     run({ tool_name: "mcp__plugin_discord_discord__reply", tool_input: { chat_id: "5", text: "hi" }, tool_response: [{ type: "text", text: "error" }] });
     run({ tool_name: "mcp__plugin_discord_discord__reply", tool_input: { chat_id: "500", text: "hi" }, tool_response: ok });
     expect(existsSync(join(DATA, "answers"))).toBe(false);

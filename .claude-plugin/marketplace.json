@@ -115,6 +115,24 @@
       "homepage": "https://github.com/marshung24/ai-agent-skills/tree/main/plugins/mh-discord-ai-team",
       "repository": "https://github.com/marshung24/ai-agent-skills",
       "license": "MIT"
+    },
+    {
+      "name": "mh-iterative-advancement",
+      "source": "./plugins/mh-iterative-advancement",
+      "description": "迭代推進法：對明確工項自主推進，每輪以多角色 Grilling 質詢、修正並驗證，評估是否續輪（預設最多 3 輪，可提前終止），全程留下紀錄。",
+      "category": "productivity",
+      "keywords": [
+        "iteration",
+        "grilling",
+        "multi-role-review"
+      ],
+      "author": {
+        "name": "mars.hung",
+        "url": "https://github.com/marshung24"
+      },
+      "homepage": "https://github.com/marshung24/ai-agent-skills/tree/main/plugins/mh-iterative-advancement",
+      "repository": "https://github.com/marshung24/ai-agent-skills",
+      "license": "MIT"
     }
   ]
 }

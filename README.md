@@ -23,6 +23,7 @@ Templates 是一般 Markdown 檔，不是 skill，也不經安裝流程。
 | [mh-humanizer-zh-tw](plugins/mh-humanizer-zh-tw/skills/mh-humanizer-zh-tw/) | 技術文件台灣化與保真微編輯（技術文章、規範、規畫設計、教案、程式註解）：詞彙台灣化、好懂化微調、語意保真；完整去 AI 腔為進階模式（38 種啟用模式） |
 | [mh-telegram-ai-team](plugins/mh-telegram-ai-team/skills/mh-telegram-ai-team/) | 用 Telegram 建立 AI 協作團隊：協助建置 bot 與 Claude Code 串接，並提供協作規範、通訊流程與訊息模版 |
 | [mh-discord-ai-team](plugins/mh-discord-ai-team/skills/mh-discord-ai-team/) | 用 Discord 建立 AI 協作團隊：協助建置 bot 與 Claude Code 串接，並提供協作規範、通訊流程與訊息模版。⚠️ 會改寫官方 discord plugin 的本機副本 |
+| [mh-iterative-advancement](plugins/mh-iterative-advancement/skills/mh-iterative-advancement/) | 迭代推進法：對明確工項自主推進，每輪以多角色 Grilling 質詢、修正並驗證，評估是否續輪（預設最多 3 輪，可提前終止），全程留下紀錄 |
 
 怎麼選：只裝一兩家或只要幾個 skill → 〈逐一安裝到各 agent〉；要一次管好四家、或要一次 `update`／`remove` → 跳到〈用 make 統一管理〉。
 

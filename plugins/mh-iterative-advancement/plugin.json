@@ -1,0 +1,4 @@
+{
+  "name": "mh-iterative-advancement",
+  "description": "迭代推進法：對明確工項自主推進，每輪以多角色 Grilling 質詢、修正並驗證，評估是否續輪（預設最多 3 輪，可提前終止），全程留下紀錄。"
+}

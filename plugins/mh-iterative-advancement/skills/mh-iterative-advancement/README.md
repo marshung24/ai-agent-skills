@@ -53,7 +53,7 @@ cp -r ai-agent-skills/plugins/mh-iterative-advancement/skills/mh-iterative-advan
 
 ### 角色與搭配
 
-- **角色**：由 AI 每輪依工項挑選，不會每次全員參與
+- **角色**：由 AI 每輪依工項挑選，最多 6 個，再隨機加入一名未入選的角色
 - **子 Agent**：環境支援時優先使用，各角色並行質詢以節省時間，但 Token 用量較高；不支援則依序進行
 - **[mh-external-advisor](https://github.com/marshung24/ai-agent-skills/tree/main/plugins/mh-external-advisor)**：有安裝且已啟用顧問時，Grilling 由顧問協同質詢，重大決策與是否續輪採顧問共識；顧問不可用或額度用盡時，改由 AI 自我 Grilling 並自行決定
 
